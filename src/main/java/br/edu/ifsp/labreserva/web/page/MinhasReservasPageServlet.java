@@ -7,7 +7,7 @@ import java.util.Map;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import jakarta.servlet.ServletException;
@@ -22,7 +22,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        Usuario usuario = PageSupport.getUsuarioLogado(req);
+        UsuarioSessao usuario = PageSupport.getUsuarioLogado(req);
         if (usuario == null) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
@@ -44,7 +44,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        Usuario usuario = PageSupport.getUsuarioLogado(req);
+        UsuarioSessao usuario = PageSupport.getUsuarioLogado(req);
         if (usuario == null) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
@@ -58,7 +58,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
         try {
-            new ReservaService(cf).cancelarReserva(reservaId, usuario);
+            new ReservaService(cf).cancelarReserva(reservaId, usuario.paraUsuarioDominio());
             PageSupport.redirectComSucesso(req, resp, "/minhas-reservas", "Reserva #" + reservaId + " cancelada.");
         } catch (RegraNegocioException e) {
             PageSupport.redirectComErro(req, resp, "/minhas-reservas", e.getMessage());

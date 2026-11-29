@@ -12,7 +12,7 @@ import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import br.edu.ifsp.labreserva.validator.ReservaValidator;
@@ -55,7 +55,7 @@ public class NovaReservaPageServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        Usuario usuario = PageSupport.getUsuarioLogado(req);
+        UsuarioSessao usuario = PageSupport.getUsuarioLogado(req);
         if (usuario == null) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
@@ -127,11 +127,11 @@ public class NovaReservaPageServlet extends HttpServlet {
         ReservaService service = new ReservaService(cf);
         try {
             if (recorrente) {
-                List<Reserva> criadas = service.criarReservaRecorrente(reserva, semanas, usuario);
+                List<Reserva> criadas = service.criarReservaRecorrente(reserva, semanas, usuario.paraUsuarioDominio());
                 PageSupport.redirectComSucesso(req, resp, "/minhas-reservas",
                         "Reserva recorrente criada com sucesso (" + criadas.size() + " ocorrencias).");
             } else {
-                Reserva criada = service.criarReserva(reserva, usuario);
+                Reserva criada = service.criarReserva(reserva, usuario.paraUsuarioDominio());
                 PageSupport.redirectComSucesso(req, resp, "/minhas-reservas",
                         "Reserva #" + criada.getId() + " registrada (" + criada.getStatus() + ").");
             }

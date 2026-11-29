@@ -1,3 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="_cabecalho.jspf" %>
 
 <div class="card">

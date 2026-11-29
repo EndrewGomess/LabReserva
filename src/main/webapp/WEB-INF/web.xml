@@ -7,6 +7,23 @@
 
     <display-name>LabReserva</display-name>
 
+    <!-- Expiracao de sessao apos 30 minutos de inatividade (S02) -->
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+    </session-config>
+
+    <!-- Garante leitura em UTF-8 de todas as JSPs e fragmentos JSPF (F01) -->
+    <jsp-config>
+        <jsp-property-group>
+            <url-pattern>*.jsp</url-pattern>
+            <url-pattern>*.jspf</url-pattern>
+            <page-encoding>UTF-8</page-encoding>
+        </jsp-property-group>
+    </jsp-config>
+
     <!-- Listeners de ciclo de vida da aplicacao e sessoes (F06) -->
     <listener>
         <listener-class>br.edu.ifsp.labreserva.listener.AplicacaoListener</listener-class>

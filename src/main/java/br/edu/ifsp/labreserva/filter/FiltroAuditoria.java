@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.web.page.PageSupport;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -28,13 +28,13 @@ public class FiltroAuditoria implements Filter {
         HttpServletResponse resp = (HttpServletResponse) response;
 
         long inicio = System.currentTimeMillis();
-        Usuario usuarioAntes = PageSupport.getUsuarioLogado(req);
+        UsuarioSessao usuarioAntes = PageSupport.getUsuarioLogado(req);
 
         try {
             chain.doFilter(request, response);
         } finally {
             long duracaoMs = System.currentTimeMillis() - inicio;
-            Usuario usuarioDepois = usuarioAntes != null ? usuarioAntes : PageSupport.getUsuarioLogado(req);
+            UsuarioSessao usuarioDepois = usuarioAntes != null ? usuarioAntes : PageSupport.getUsuarioLogado(req);
             String nomeUsuario = usuarioDepois != null ? usuarioDepois.getNome() : "anonimo";
             System.out.printf("[%s] usuario=%s metodo=%s uri=%s status=%d duracao=%dms%n",
                     LocalDateTime.now().format(FMT),

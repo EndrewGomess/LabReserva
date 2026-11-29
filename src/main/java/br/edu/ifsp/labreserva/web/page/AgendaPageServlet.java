@@ -1,6 +1,9 @@
 package br.edu.ifsp.labreserva.web.page;
 
 import java.io.IOException;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
@@ -19,13 +22,19 @@ import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+/**
+ * Pagina de agenda semanal com preferencia do ultimo laboratorio em cookie (S05).
+ */
 public class AgendaPageServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+    private static final String COOKIE_ULTIMO_LAB = "ultimoLab";
+    private static final int TRINTA_DIAS_SEGUNDOS = 30 * 24 * 60 * 60;
     private static final String[] NOMES_DIAS = {"Seg", "Ter", "Qua", "Qui", "Sex"};
     private static final DateTimeFormatter FMT_DIA = DateTimeFormatter.ofPattern("dd/MM");
 
@@ -47,8 +56,21 @@ public class AgendaPageServlet extends HttpServlet {
             return;
         }
 
-        String codigoLab = req.getParameter("lab");
-        Laboratorio labSelecionado = escolherLaboratorio(labs, codigoLab);
+        String codigoParam = req.getParameter("lab");
+        String codigoCookie = lerCookie(req, COOKIE_ULTIMO_LAB);
+        String codigoDesejado = (codigoParam != null && !codigoParam.isBlank()) ? codigoParam : codigoCookie;
+
+        Laboratorio labSelecionado = escolherLaboratorio(labs, codigoDesejado);
+
+        // S05: grava cookie ultimoLab para reabrir no ultimo laboratorio consultado
+        if (codigoParam != null && !codigoParam.isBlank()) {
+            Cookie cookie = new Cookie(COOKIE_ULTIMO_LAB,
+                    URLEncoder.encode(labSelecionado.getCodigo(), StandardCharsets.UTF_8));
+            cookie.setHttpOnly(true);
+            cookie.setMaxAge(TRINTA_DIAS_SEGUNDOS);
+            cookie.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
+            resp.addCookie(cookie);
+        }
 
         LocalDate dataRef = parseData(req.getParameter("data"));
         LocalDate segunda = dataRef.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -88,6 +110,19 @@ public class AgendaPageServlet extends HttpServlet {
             }
         }
         return labs.get(0);
+    }
+
+    private String lerCookie(HttpServletRequest req, String nome) {
+        Cookie[] cookies = req.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie c : cookies) {
+            if (nome.equals(c.getName()) && c.getValue() != null) {
+                return URLDecoder.decode(c.getValue(), StandardCharsets.UTF_8);
+            }
+        }
+        return null;
     }
 
     private LocalDate parseData(String valor) {

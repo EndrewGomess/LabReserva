@@ -2,7 +2,7 @@ package br.edu.ifsp.labreserva.filter;
 
 import java.io.IOException;
 
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.web.api.ApiSupport;
 import br.edu.ifsp.labreserva.web.page.PageSupport;
 import jakarta.servlet.Filter;
@@ -32,7 +32,7 @@ public class FiltroAutorizacao implements Filter {
             return;
         }
 
-        Usuario usuario = PageSupport.getUsuarioLogado(req);
+        UsuarioSessao usuario = PageSupport.getUsuarioLogado(req);
         if (usuario == null || !usuario.getPerfil().isAdmin()) {
             if (caminho.startsWith("/api/")) {
                 ApiSupport.escreverErro(resp, HttpServletResponse.SC_FORBIDDEN,

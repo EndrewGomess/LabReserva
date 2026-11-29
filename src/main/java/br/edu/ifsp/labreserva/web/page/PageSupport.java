@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,13 +34,13 @@ public final class PageSupport {
         return cf;
     }
 
-    public static Usuario getUsuarioLogado(HttpServletRequest req) {
+    public static UsuarioSessao getUsuarioLogado(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         if (session == null) {
             return null;
         }
         Object obj = session.getAttribute(ATRIBUTO_USUARIO_SESSAO);
-        return obj instanceof Usuario u ? u : null;
+        return obj instanceof UsuarioSessao u ? u : null;
     }
 
     public static void forward(HttpServletRequest req, HttpServletResponse resp, String jsp)

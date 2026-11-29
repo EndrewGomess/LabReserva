@@ -5,7 +5,7 @@ import java.util.List;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import jakarta.servlet.ServletException;
@@ -29,7 +29,7 @@ public class AdminPendentesPageServlet extends HttpServlet {
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
-        Usuario admin = PageSupport.getUsuarioLogado(req);
+        UsuarioSessao admin = PageSupport.getUsuarioLogado(req);
         if (admin == null) {
             resp.sendRedirect(req.getContextPath() + "/login");
             return;
@@ -46,11 +46,11 @@ public class AdminPendentesPageServlet extends HttpServlet {
         ReservaService service = new ReservaService(cf);
         try {
             if ("aprovar".equals(acao)) {
-                service.aprovarReserva(reservaId, admin);
+                service.aprovarReserva(reservaId, admin.paraUsuarioDominio());
                 PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
                         "Reserva #" + reservaId + " aprovada.");
             } else if ("recusar".equals(acao)) {
-                service.recusarReserva(reservaId, admin);
+                service.recusarReserva(reservaId, admin.paraUsuarioDominio());
                 PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
                         "Reserva #" + reservaId + " recusada.");
             } else {
