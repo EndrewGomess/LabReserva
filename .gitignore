@@ -1,0 +1,28 @@
+# Arquivos compilados e pacotes Java
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDEs e editores
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# Sistema operacional e logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Credenciais locais (nunca versionar senhas reais)
+.env
+*.local.properties
+src/main/resources/db-local.properties
