@@ -1,0 +1,63 @@
+package br.edu.ifsp.labreserva.web.page;
+
+import java.io.IOException;
+import java.util.List;
+
+import br.edu.ifsp.labreserva.dao.ConnectionFactory;
+import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.service.RegraNegocioException;
+import br.edu.ifsp.labreserva.service.ReservaService;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+public class AdminPendentesPageServlet extends HttpServlet {
+
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
+        List<Reserva> pendentes = new ReservaService(cf).listarPendentes();
+        req.setAttribute("pendentes", pendentes);
+        PageSupport.forward(req, resp, "admin-pendentes.jsp");
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+        Usuario admin = PageSupport.getUsuarioLogado(req);
+        if (admin == null) {
+            resp.sendRedirect(req.getContextPath() + "/login");
+            return;
+        }
+
+        Long reservaId = PageSupport.parseLongSeguro(req.getParameter("reservaId"));
+        String acao = req.getParameter("acao");
+        if (reservaId == null || acao == null) {
+            PageSupport.redirectComErro(req, resp, "/admin/pendentes", "Acao ou reserva invalida.");
+            return;
+        }
+
+        ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
+        ReservaService service = new ReservaService(cf);
+        try {
+            if ("aprovar".equals(acao)) {
+                service.aprovarReserva(reservaId, admin);
+                PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
+                        "Reserva #" + reservaId + " aprovada.");
+            } else if ("recusar".equals(acao)) {
+                service.recusarReserva(reservaId, admin);
+                PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
+                        "Reserva #" + reservaId + " recusada.");
+            } else {
+                PageSupport.redirectComErro(req, resp, "/admin/pendentes", "Acao desconhecida.");
+            }
+        } catch (RegraNegocioException e) {
+            PageSupport.redirectComErro(req, resp, "/admin/pendentes", e.getMessage());
+        }
+    }
+}
