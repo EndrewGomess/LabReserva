@@ -1,9 +1,24 @@
 package br.edu.ifsp.labreserva;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
+import br.edu.ifsp.labreserva.cli.ImportadorReservas;
+import br.edu.ifsp.labreserva.dao.ConnectionFactory;
+import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
+import br.edu.ifsp.labreserva.model.enums.Perfil;
+import br.edu.ifsp.labreserva.model.enums.StatusReserva;
+import br.edu.ifsp.labreserva.service.AcessoNegadoException;
+import br.edu.ifsp.labreserva.service.AuthService;
+import br.edu.ifsp.labreserva.service.AuthServiceImpl;
+import br.edu.ifsp.labreserva.service.DadosInvalidosException;
+import br.edu.ifsp.labreserva.service.DashboardServiceImpl;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
+import br.edu.ifsp.labreserva.service.RecursoNaoEncontradoException;
+import br.edu.ifsp.labreserva.service.RegraNegocioException;
+import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
+import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
+import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -11,22 +26,11 @@ import java.sql.Statement;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.model.Laboratorio;
-import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
-import br.edu.ifsp.labreserva.model.UsuarioSessao;
-import br.edu.ifsp.labreserva.model.enums.Perfil;
-import br.edu.ifsp.labreserva.model.enums.StatusReserva;
-import br.edu.ifsp.labreserva.service.AuthService;
-import br.edu.ifsp.labreserva.service.RegraNegocioException;
-import br.edu.ifsp.labreserva.service.ReservaService;
-import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
-import br.edu.ifsp.labreserva.validator.ReservaValidator;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntregaParcialIntegrationTest {
 
@@ -50,8 +54,8 @@ class EntregaParcialIntegrationTest {
                 }
             }
         }
-        authService = new AuthService(cf);
-        reservaService = new ReservaService(cf);
+        authService = new AuthServiceImpl(cf);
+        reservaService = new ReservaServiceImpl(cf);
     }
 
     @Test
@@ -86,10 +90,9 @@ class EntregaParcialIntegrationTest {
 
     @Test
     void alunoDeveRespeitarLimiteDe2HorasE2ReservasFuturasAtivas() {
-        Usuario aluno = authService.autenticar("endrew.aluno@ifsp.edu.br", "senha123").paraUsuarioDominio();
+        UsuarioSessao aluno = authService.autenticar("endrew.aluno@ifsp.edu.br", "senha123");
         LocalDate dataLivre = proximoDiaUtil(15);
 
-        // Aluno ja possui 1 futura ativa no seed (id=7); tentar 3h deve falhar
         Reserva longa = new Reserva();
         longa.setLaboratorioId(3L);
         longa.setData(dataLivre);
@@ -99,7 +102,6 @@ class EntregaParcialIntegrationTest {
         longa.setFinalidade("Tentativa acima de 2 horas");
         assertThrows(RegraNegocioException.class, () -> reservaService.criarReserva(longa, aluno));
 
-        // 2a reserva futura ativa nasce PENDENTE e funciona
         Reserva segunda = new Reserva();
         segunda.setLaboratorioId(3L);
         segunda.setData(dataLivre);
@@ -110,7 +112,6 @@ class EntregaParcialIntegrationTest {
         Reserva criada = reservaService.criarReserva(segunda, aluno);
         assertEquals(StatusReserva.PENDENTE, criada.getStatus());
 
-        // 3a reserva futura ativa deve ser bloqueada
         Reserva terceira = new Reserva();
         terceira.setLaboratorioId(3L);
         terceira.setData(dataLivre);
@@ -123,9 +124,9 @@ class EntregaParcialIntegrationTest {
 
     @Test
     void laboratorioInativoNaoDeveReceberReservas() {
-        Usuario prof = authService.autenticar("ana.prof@ifsp.edu.br", "senha123").paraUsuarioDominio();
+        UsuarioSessao prof = authService.autenticar("ana.prof@ifsp.edu.br", "senha123");
         Reserva r = new Reserva();
-        r.setLaboratorioId(4L); // LAB04 inativo no schema.sql
+        r.setLaboratorioId(4L);
         r.setData(proximoDiaUtil(16));
         r.setHoraInicio(8);
         r.setHoraFim(10);
@@ -133,6 +134,55 @@ class EntregaParcialIntegrationTest {
         r.setFinalidade("Tentativa em laboratorio inativo");
 
         assertThrows(RegraNegocioException.class, () -> reservaService.criarReserva(r, prof));
+    }
+
+    @Test
+    void servicosDevemAplicarPerfilValidacaoENaoEncontrado() {
+        var admin = authService.autenticar("admin@ifsp.edu.br", "senha123");
+        var aluno = authService.autenticar("iago.aluno@ifsp.edu.br", "senha123");
+        var labs = new LaboratorioServiceImpl(cf);
+        assertEquals(403, assertThrows(AcessoNegadoException.class,
+                () -> reservaService.listarPendentes(aluno)).getStatusHttp());
+        assertEquals(403, assertThrows(AcessoNegadoException.class,
+                () -> labs.salvar(new Laboratorio(), aluno)).getStatusHttp());
+        assertEquals(400, assertThrows(DadosInvalidosException.class,
+                () -> labs.salvar(new Laboratorio(), admin)).getStatusHttp());
+        assertEquals(404, assertThrows(RecursoNaoEncontradoException.class,
+                () -> labs.alterarAtivo(9999, false, admin)).getStatusHttp());
+        assertEquals(4, new DashboardServiceImpl(cf).consultar(1, admin).totalLabs());
+    }
+
+    @Test
+    void importadorDeveContinuarAposFalhas(@org.junit.jupiter.api.io.TempDir Path pasta) throws Exception {
+        Path arquivo = pasta.resolve("reservas.csv");
+        var cli = new ImportadorReservas(cf);
+        var bytes = new java.io.ByteArrayOutputStream();
+        var saida = new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(2, cli.importar(arquivo, "admin@ifsp.edu.br", "senha123", saida));
+        Files.writeString(arquivo, "cabecalho incorreto");
+        assertEquals(2, cli.importar(arquivo, "admin@ifsp.edu.br", "senha123", saida));
+        LocalDate data = proximoDiaUtil(16);
+        String linha = "LAB03;" + data + ";8;9;4;\"Oficina; turma A\"";
+        Files.writeString(arquivo, "laboratorio;data;horaInicio;horaFim;participantes;finalidade\n"
+                + linha + "\nsem colunas\n" + linha + "\nLAB03;" + data + ";9;10;3;Outra oficina");
+        assertEquals(2, cli.importar(arquivo, "iago.aluno@ifsp.edu.br", "senha123", saida));
+        assertEquals(1, cli.importar(arquivo, "admin@ifsp.edu.br", "senha123", saida));
+        String resultado = bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(resultado.contains("Linha 5: importada"));
+        assertTrue(resultado.contains("Importados: 2. Rejeitados: 2."));
+        assertTrue(!resultado.contains("senha123"));
+    }
+
+    @Test
+    void codigoDuplicadoDeveSerRejeitadoSemAlterarCadastro() {
+        var admin = authService.autenticar("admin@ifsp.edu.br", "senha123");
+        var labs = new LaboratorioServiceImpl(cf);
+        var original = labs.buscarPorCodigo("LAB01");
+        var duplicado = new Laboratorio(null, "lab01", "Outro laboratorio", 15, "Projetor", true);
+        var erro = assertThrows(DadosInvalidosException.class, () -> labs.salvar(duplicado, admin));
+        assertEquals(400, erro.getStatusHttp());
+        assertEquals(original.getNome(), labs.buscarPorCodigo("LAB01").getNome());
+        assertEquals(4, labs.listarTodos(admin).size());
     }
 
     private LocalDate proximoDiaUtil(int dias) {

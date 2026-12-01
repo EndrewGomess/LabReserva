@@ -1,6 +1,13 @@
 package br.edu.ifsp.labreserva.web.api;
 
-import java.sql.Connection;
+import br.edu.ifsp.labreserva.dao.ConnectionFactory;
+import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
+import br.edu.ifsp.labreserva.web.page.PageSupport;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -9,16 +16,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
-import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.service.ReservaService;
-import br.edu.ifsp.labreserva.web.page.PageSupport;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 public class AgendaPublicaCommand implements Command {
 
@@ -31,14 +28,7 @@ public class AgendaPublicaCommand implements Command {
         }
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(req.getServletContext());
-        Optional<Laboratorio> optLab;
-        try (Connection conn = cf.abrirConexao()) {
-            optLab = new LaboratorioDAO(conn).buscarPorCodigo(codigo.trim());
-        }
-        if (optLab.isEmpty()) {
-            ApiSupport.escreverErro(resp, HttpServletResponse.SC_NOT_FOUND, "Laboratorio nao encontrado.");
-            return;
-        }
+        Laboratorio lab = new LaboratorioServiceImpl(cf).buscarPorCodigo(codigo.trim());
 
         LocalDate ref = LocalDate.now();
         String dataParam = req.getParameter("data");
@@ -52,9 +42,8 @@ public class AgendaPublicaCommand implements Command {
         }
 
         LocalDate segunda = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        List<Reserva> reservas = new ReservaService(cf).buscarAgendaSemana(optLab.get().getId(), segunda);
+        List<Reserva> reservas = new ReservaServiceImpl(cf).buscarAgendaSemana(lab.getId(), segunda);
 
-        // Nao expoe nome, e-mail nem finalidade de quem reservou
         List<Map<String, Object>> faixas = new ArrayList<>();
         for (Reserva r : reservas) {
             Map<String, Object> item = new LinkedHashMap<>();
@@ -66,7 +55,7 @@ public class AgendaPublicaCommand implements Command {
         }
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("laboratorio", optLab.get().getCodigo());
+        payload.put("laboratorio", lab.getCodigo());
         payload.put("inicioSemana", segunda.toString());
         payload.put("fimSemana", segunda.plusDays(4).toString());
         payload.put("faixasOcupadas", faixas);

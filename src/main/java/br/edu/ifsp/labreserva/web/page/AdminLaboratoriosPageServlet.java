@@ -1,24 +1,19 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.List;
-import java.util.Optional;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
-import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
+import br.edu.ifsp.labreserva.service.DadosInvalidosException;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
+import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 public class AdminLaboratoriosPageServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
-    private final LaboratorioValidator validator = new LaboratorioValidator();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -28,20 +23,20 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
         Long editId = PageSupport.parseLongSeguro(req.getParameter("editar"));
         if (editId != null) {
             ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-            try (Connection conn = cf.abrirConexao()) {
-                Optional<Laboratorio> opt = new LaboratorioDAO(conn).buscarPorId(editId);
-                if (opt.isPresent()) {
-                    Laboratorio lab = opt.get();
-                    req.setAttribute("formId", lab.getId());
-                    req.setAttribute("formCodigo", lab.getCodigo());
-                    req.setAttribute("formNome", lab.getNome());
-                    req.setAttribute("formCapacidade", lab.getCapacidade());
-                    req.setAttribute("formRecursos", lab.getRecursos());
-                    req.setAttribute("formAtivo", lab.isAtivo());
-                }
-            } catch (SQLException e) {
-                throw new ServletException("Erro ao carregar laboratorio", e);
+            Laboratorio lab;
+            try {
+                lab = new LaboratorioServiceImpl(cf).buscarPorId(editId, PageSupport.getUsuarioLogado(req));
+            } catch (RegraNegocioException e) {
+                resp.setStatus(e.getStatusHttp());
+                PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", e.getDetalhes());
+                return;
             }
+            req.setAttribute("formId", lab.getId());
+            req.setAttribute("formCodigo", lab.getCodigo());
+            req.setAttribute("formNome", lab.getNome());
+            req.setAttribute("formCapacidade", lab.getCapacidade());
+            req.setAttribute("formRecursos", lab.getRecursos());
+            req.setAttribute("formAtivo", lab.isAtivo());
         }
         PageSupport.forward(req, resp, "admin-laboratorios.jsp");
     }
@@ -56,16 +51,19 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
             Long id = PageSupport.parseLongSeguro(req.getParameter("id"));
             boolean novoAtivo = "true".equalsIgnoreCase(req.getParameter("ativo"));
             if (id != null) {
-                try (Connection conn = cf.abrirConexao()) {
-                    new LaboratorioDAO(conn).alterarAtivo(id, novoAtivo);
-                    PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios",
-                            "Status do laboratorio atualizado.");
-                    return;
-                } catch (SQLException e) {
-                    throw new ServletException("Erro ao alterar status do laboratorio", e);
+                try {
+                    new LaboratorioServiceImpl(cf).alterarAtivo(id, novoAtivo, PageSupport.getUsuarioLogado(req));
+                    PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios", "Status atualizado.");
+                } catch (RegraNegocioException e) {
+                    resp.setStatus(e.getStatusHttp());
+                    carregarLista(req);
+                    PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", e.getDetalhes());
                 }
+                return;
             }
-            PageSupport.redirectComErro(req, resp, "/admin/laboratorios", "Laboratorio invalido.");
+            resp.setStatus(400);
+            req.setAttribute("erros", java.util.List.of("Laboratorio invalido."));
+            doGet(req, resp);
             return;
         }
 
@@ -93,42 +91,21 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
         lab.setRecursos(recursos);
         lab.setAtivo(ativo);
 
-        List<String> erros = validator.validar(lab);
-        if (!erros.isEmpty()) {
+        try {
+            if (idStr != null && !idStr.isBlank() && lab.getId() == null) {
+                throw new DadosInvalidosException("Identificador invalido.");
+            }
+            new LaboratorioServiceImpl(cf).salvar(lab, PageSupport.getUsuarioLogado(req));
+            PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios", "Laboratorio salvo.");
+        } catch (RegraNegocioException e) {
+            resp.setStatus(e.getStatusHttp());
             carregarLista(req);
-            PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", erros);
-            return;
-        }
-
-        try (Connection conn = cf.abrirConexao()) {
-            LaboratorioDAO dao = new LaboratorioDAO(conn);
-            Optional<Laboratorio> existente = dao.buscarPorCodigo(lab.getCodigo().trim());
-            if (existente.isPresent() && (lab.getId() == null || !existente.get().getId().equals(lab.getId()))) {
-                carregarLista(req);
-                PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp",
-                        List.of("Ja existe um laboratorio com o codigo " + lab.getCodigo().trim().toUpperCase() + "."));
-                return;
-            }
-            if (lab.getId() == null) {
-                dao.inserir(lab);
-                PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios",
-                        "Laboratorio " + lab.getCodigo().toUpperCase() + " cadastrado.");
-            } else {
-                dao.atualizar(lab);
-                PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios",
-                        "Laboratorio " + lab.getCodigo().toUpperCase() + " atualizado.");
-            }
-        } catch (SQLException e) {
-            throw new ServletException("Erro ao salvar laboratorio", e);
+            PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", e.getDetalhes());
         }
     }
 
     private void carregarLista(HttpServletRequest req) throws ServletException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        try (Connection conn = cf.abrirConexao()) {
-            req.setAttribute("laboratorios", new LaboratorioDAO(conn).listarTodos());
-        } catch (SQLException e) {
-            throw new ServletException("Erro ao listar laboratorios", e);
-        }
+        req.setAttribute("laboratorios", new LaboratorioServiceImpl(cf).listarTodos(PageSupport.getUsuarioLogado(req)));
     }
 }

@@ -1,15 +1,10 @@
 package br.edu.ifsp.labreserva.validator;
 
-import java.time.DayOfWeek;
+import br.edu.ifsp.labreserva.model.Reserva;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-import br.edu.ifsp.labreserva.model.Reserva;
-
-/**
- * Validator de Reserva (W02): devolve todas as mensagens de erro de formato e regras basicas de uma vez.
- */
 public class ReservaValidator {
 
     public List<String> validar(Reserva reserva, boolean recorrente, Integer semanas) {
@@ -23,20 +18,9 @@ public class ReservaValidator {
             erros.add("Selecione um laboratorio valido.");
         }
 
-        LocalDate hoje = LocalDate.now();
         LocalDate data = reserva.getData();
         if (data == null) {
             erros.add("Data da reserva e obrigatoria.");
-        } else {
-            DayOfWeek dia = data.getDayOfWeek();
-            if (dia == DayOfWeek.SATURDAY || dia == DayOfWeek.SUNDAY) {
-                erros.add("Reservas sao permitidas apenas de segunda a sexta-feira.");
-            }
-            if (!data.isAfter(hoje)) {
-                erros.add("A data da reserva deve ser futura (a partir de amanha).");
-            } else if (data.isAfter(hoje.plusDays(30))) {
-                erros.add("A data da reserva deve estar no maximo 30 dias a frente.");
-            }
         }
 
         int inicio = reserva.getHoraInicio();
@@ -61,11 +45,14 @@ public class ReservaValidator {
         }
 
         if (recorrente) {
-            if (semanas == null || semanas < 2 || semanas > 8) {
+            if (!semanasValidas(semanas)) {
                 erros.add("Quantidade de semanas na recorrencia deve ser entre 2 e 8.");
             }
         }
 
         return erros;
+    }
+    public static boolean semanasValidas(Integer semanas) {
+        return semanas != null && semanas >= 2 && semanas <= 8;
     }
 }

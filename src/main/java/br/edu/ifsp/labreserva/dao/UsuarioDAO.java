@@ -1,14 +1,13 @@
 package br.edu.ifsp.labreserva.dao;
 
+import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.enums.Perfil;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Optional;
-
-import br.edu.ifsp.labreserva.model.Usuario;
-import br.edu.ifsp.labreserva.model.enums.Perfil;
 
 public class UsuarioDAO {
 
@@ -45,6 +44,17 @@ public class UsuarioDAO {
             }
         } catch (SQLException e) {
             throw new DAOException("Erro ao buscar usuario por id", e);
+        }
+    }
+
+    public boolean travar(long id) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT id FROM usuarios WHERE id = ? FOR UPDATE")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DAOException("Erro ao bloquear usuario.", e);
         }
     }
 
