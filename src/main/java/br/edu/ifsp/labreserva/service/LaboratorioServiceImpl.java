@@ -4,6 +4,7 @@ import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.DAOException;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -41,6 +42,22 @@ public class LaboratorioServiceImpl implements LaboratorioService {
     }
 
     public Laboratorio salvar(Laboratorio lab) {
+        List<String> erros = new LaboratorioValidator().validar(lab);
+        if (!erros.isEmpty()) {
+            throw new RegraNegocioException(400, String.join(" ", erros), erros);
+        }
+        try {
+            return persistir(lab);
+        } catch (DAOException e) {
+            if (e.getCause() instanceof SQLException sql
+                    && (sql.getErrorCode() == 1062 || "23505".equals(sql.getSQLState()))) {
+                throw new RegraNegocioException(400, "Codigo de laboratorio ja cadastrado.");
+            }
+            throw e;
+        }
+    }
+
+    private Laboratorio persistir(Laboratorio lab) {
         return executar(dao -> {
             if (lab.getId() == null) {
                 return dao.inserir(lab);

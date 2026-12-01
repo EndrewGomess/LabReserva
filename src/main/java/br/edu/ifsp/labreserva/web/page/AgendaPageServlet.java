@@ -1,9 +1,9 @@
 package br.edu.ifsp.labreserva.web.page;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
 import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -14,8 +14,6 @@ import java.io.IOException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -39,12 +37,7 @@ public class AgendaPageServlet extends HttpServlet {
             throws ServletException, IOException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
 
-        List<Laboratorio> labs;
-        try (Connection conn = cf.abrirConexao()) {
-            labs = new LaboratorioDAO(conn).listarAtivos();
-        } catch (SQLException e) {
-            throw new ServletException("Erro ao carregar laboratorios", e);
-        }
+        List<Laboratorio> labs = new LaboratorioServiceImpl(cf).listarAtivos();
 
         if (labs.isEmpty()) {
             req.setAttribute("laboratorios", labs);

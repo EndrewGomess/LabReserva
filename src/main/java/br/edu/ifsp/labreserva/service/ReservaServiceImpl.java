@@ -4,16 +4,17 @@ import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.DAOException;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.dao.ReservaDAO;
+import br.edu.ifsp.labreserva.dao.UsuarioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
+import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +58,7 @@ public class ReservaServiceImpl implements ReservaService {
     public Reserva criarReserva(Reserva reserva, Usuario usuario) {
         validarCamposComuns(reserva, usuario);
         LocalDate hoje = LocalDate.now();
-        validarDataUnica(reserva.getData(), hoje);
+        validarData(reserva.getData(), hoje, true);
 
         try (Connection conn = connectionFactory.abrirConexao()) {
             conn.setAutoCommit(false);
@@ -65,12 +66,15 @@ public class ReservaServiceImpl implements ReservaService {
                 LaboratorioDAO labDao = new LaboratorioDAO(conn);
                 ReservaDAO reservaDao = new ReservaDAO(conn);
 
+                if (usuario.getPerfil() == Perfil.ALUNO && !new UsuarioDAO(conn).travar(usuario.getId())) {
+                    throw new RegraNegocioException(404, "Usuario nao encontrado.");
+                }
                 Laboratorio lab = labDao.travarParaAtualizacao(reserva.getLaboratorioId())
                         .orElseThrow(() -> new RegraNegocioException(404, "Laboratorio nao encontrado."));
                 validarLaboratorioECapacidade(lab, reserva.getParticipantes());
 
                 if (usuario.getPerfil() == Perfil.ALUNO) {
-                    int futuras = reservaDao.contarFuturasAtivasDoUsuario(usuario.getId(), hoje);
+                    int futuras = reservaDao.contarFuturasAtivasDoUsuario(usuario.getId(), java.time.LocalDateTime.now());
                     if (futuras >= 2) {
                         throw new RegraNegocioException(422, "Aluno pode ter no maximo 2 reservas futuras ativas.");
                     }
@@ -105,12 +109,11 @@ public class ReservaServiceImpl implements ReservaService {
         if (!usuario.getPerfil().podeSolicitarRecorrente()) {
             throw new RegraNegocioException(403, "Apenas professores e administradores podem criar reservas recorrentes.");
         }
-        if (semanas < 2 || semanas > 8) {
+        if (!ReservaValidator.semanasValidas(semanas)) {
             throw new RegraNegocioException(422, "A recorrencia deve ter entre 2 e 8 semanas.");
         }
         validarCamposComuns(base, usuario);
         LocalDate hoje = LocalDate.now();
-        validarDataUnica(base.getData(), hoje);
 
         try (Connection conn = connectionFactory.abrirConexao()) {
             conn.setAutoCommit(false);
@@ -120,7 +123,6 @@ public class ReservaServiceImpl implements ReservaService {
 
                 Laboratorio lab = labDao.travarParaAtualizacao(base.getLaboratorioId())
                         .orElseThrow(() -> new RegraNegocioException(404, "Laboratorio nao encontrado."));
-                validarLaboratorioECapacidade(lab, base.getParticipantes());
 
                 List<String> falhas = new ArrayList<>();
                 List<LocalDate> datas = new ArrayList<>();
@@ -129,8 +131,11 @@ public class ReservaServiceImpl implements ReservaService {
                 for (int i = 0; i < semanas; i++) {
                     LocalDate dataSemana = base.getData().plusWeeks(i);
                     datas.add(dataSemana);
-                    if (!ehDiaUtil(dataSemana)) {
-                        falhas.add(dataSemana.format(FMT_DATA) + " (fora de segunda a sexta)");
+                    try {
+                        validarData(dataSemana, hoje, i == 0);
+                        validarLaboratorioECapacidade(lab, base.getParticipantes());
+                    } catch (RegraNegocioException e) {
+                        falhas.add(dataSemana.format(FMT_DATA) + ": " + e.getMessage());
                         continue;
                     }
                     List<Reserva> conflitos = reservaDao.buscarSobrepostas(
@@ -146,7 +151,7 @@ public class ReservaServiceImpl implements ReservaService {
                     throw new RegraNegocioException(houveConflito ? 409 : 422, msg, falhas);
                 }
 
-                String grupo = "REC-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+                String grupo = "REC-" + UUID.randomUUID();
                 List<Reserva> criadas = new ArrayList<>();
                 for (LocalDate dataSemana : datas) {
                     Reserva ocorrencia = new Reserva();
@@ -250,12 +255,9 @@ public class ReservaServiceImpl implements ReservaService {
                 if (!reserva.getStatus().isAtiva()) {
                     throw new RegraNegocioException(422, "Esta reserva ja nao esta ativa.");
                 }
-                if (!ehAdmin) {
-                    LocalDateTime inicio = reserva.getData().atTime(reserva.getHoraInicio(), 0);
-                    if (LocalDateTime.now().isAfter(inicio.minusHours(1))) {
+                if (!reserva.isPodeCancelar(ator.getId(), ehAdmin)) {
                         throw new RegraNegocioException(422,
                                 "Cancelamento pelo dono so e permitido ate 1 hora antes do inicio.");
-                    }
                 }
 
                 reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CANCELADA);
@@ -270,11 +272,9 @@ public class ReservaServiceImpl implements ReservaService {
     }
 
     private void validarCamposComuns(Reserva reserva, Usuario usuario) {
-        if (reserva.getData() == null) {
-            throw new RegraNegocioException(400, "Data obrigatoria.");
-        }
-        if (reserva.getHoraInicio() < 7 || reserva.getHoraFim() > 23 || reserva.getHoraFim() <= reserva.getHoraInicio()) {
-            throw new RegraNegocioException(422, "Horario permitido: 07:00 as 23:00 em horas cheias, com fim apos o inicio.");
+        List<String> erros = new ReservaValidator().validar(reserva, false, null);
+        if (!erros.isEmpty()) {
+            throw new RegraNegocioException(400, String.join(" ", erros), erros);
         }
         int duracao = reserva.getDuracaoHoras();
         if (usuario.getPerfil() == Perfil.ALUNO && duracao > 2) {
@@ -283,17 +283,13 @@ public class ReservaServiceImpl implements ReservaService {
         if (usuario.getPerfil() == Perfil.PROFESSOR && duracao > 4) {
             throw new RegraNegocioException(422, "Professor pode reservar no maximo 4 horas por reserva.");
         }
-        if (reserva.getFinalidade() == null || reserva.getFinalidade().trim().length() < 5
-                || reserva.getFinalidade().trim().length() > 200) {
-            throw new RegraNegocioException(422, "Finalidade deve ter entre 5 e 200 caracteres.");
-        }
     }
 
-    private void validarDataUnica(LocalDate data, LocalDate hoje) {
+    private void validarData(LocalDate data, LocalDate hoje, boolean limitarAntecedencia) {
         if (!data.isAfter(hoje)) {
             throw new RegraNegocioException(422, "A data da reserva deve ser futura.");
         }
-        if (data.isAfter(hoje.plusDays(30))) {
+        if (limitarAntecedencia && data.isAfter(hoje.plusDays(30))) {
             throw new RegraNegocioException(422, "A data da reserva deve estar no maximo 30 dias a frente.");
         }
         if (!ehDiaUtil(data)) {

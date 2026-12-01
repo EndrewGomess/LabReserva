@@ -1,21 +1,18 @@
 package br.edu.ifsp.labreserva.web.page;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
-import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -24,7 +21,6 @@ import java.util.List;
 public class NovaReservaPageServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
-    private final ReservaValidator validator = new ReservaValidator();
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
@@ -92,7 +88,7 @@ public class NovaReservaPageServlet extends HttpServlet {
             try {
                 reserva.setData(LocalDate.parse(dataStr.trim()));
             } catch (DateTimeParseException e) {
-                erros.add("Formato de data invalido.");
+                reserva.setData(null);
             }
         }
 
@@ -112,12 +108,11 @@ public class NovaReservaPageServlet extends HttpServlet {
         }
         reserva.setFinalidade(finalidade);
 
-        erros.addAll(validator.validar(reserva, recorrente, semanas));
-        if (recorrente && !usuario.getPerfil().podeSolicitarRecorrente()) {
-            erros.add("Apenas professores e administradores podem solicitar reserva recorrente.");
+        if (recorrente && semanas == null) {
+            erros.add("Informe a quantidade de semanas.");
         }
-
-        if (!erros.isEmpty()) {
+        if (reserva.getData() == null || !erros.isEmpty()) {
+            erros.addAll(new ReservaValidator().validar(reserva, false, null));
             carregarLaboratorios(req);
             PageSupport.forwardComErros(req, resp, "nova-reserva.jsp", erros);
             return;
@@ -144,11 +139,6 @@ public class NovaReservaPageServlet extends HttpServlet {
 
     private void carregarLaboratorios(HttpServletRequest req) throws ServletException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        try (Connection conn = cf.abrirConexao()) {
-            List<Laboratorio> labs = new LaboratorioDAO(conn).listarAtivos();
-            req.setAttribute("laboratorios", labs);
-        } catch (SQLException e) {
-            throw new ServletException("Erro ao carregar laboratorios", e);
-        }
+        req.setAttribute("laboratorios", new LaboratorioServiceImpl(cf).listarAtivos());
     }
 }

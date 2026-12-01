@@ -1,5 +1,7 @@
 package br.edu.ifsp.labreserva.dao;
 
+import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -12,9 +14,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
-import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 
 public class ReservaDAO {
 
@@ -91,7 +90,6 @@ public class ReservaDAO {
         }
     }
 
-    /** Consulta J03: agenda de um laboratorio em um intervalo de datas (apenas ativas). */
     public List<Reserva> buscarAgendaLabPeriodo(long laboratorioId, LocalDate inicio, LocalDate fim) {
         String sql = SELECT_BASE +
                 "WHERE r.laboratorio_id = ? AND r.data BETWEEN ? AND ? " +
@@ -109,7 +107,6 @@ public class ReservaDAO {
         }
     }
 
-    /** Consulta J03: reservas de um usuario. */
     public List<Reserva> listarPorUsuario(long usuarioId) {
         String sql = SELECT_BASE + "WHERE r.usuario_id = ? ORDER BY r.data DESC, r.hora_inicio DESC";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -122,7 +119,6 @@ public class ReservaDAO {
         }
     }
 
-    /** Consulta J03: reservas pendentes de aprovacao. */
     public List<Reserva> listarPendentes() {
         String sql = SELECT_BASE + "WHERE r.status = 'PENDENTE' ORDER BY r.data ASC, r.hora_inicio ASC";
         try (PreparedStatement ps = conn.prepareStatement(sql);
@@ -133,7 +129,6 @@ public class ReservaDAO {
         }
     }
 
-    /** Consulta J03: reservas ativas que se sobrepoem a uma faixa de horario. */
     public List<Reserva> buscarSobrepostas(long laboratorioId, LocalDate data, int horaInicio, int horaFim) {
         String sql = SELECT_BASE +
                 "WHERE r.laboratorio_id = ? AND r.data = ? " +
@@ -153,7 +148,6 @@ public class ReservaDAO {
         }
     }
 
-    /** Verifica conflito com reservas confirmadas (usado ao aprovar reserva pendente em J07). */
     public List<Reserva> buscarConfirmadasSobrepostas(long laboratorioId, LocalDate data, int horaInicio, int horaFim, long ignorarReservaId) {
         String sql = SELECT_BASE +
                 "WHERE r.laboratorio_id = ? AND r.data = ? AND r.id <> ? " +
@@ -174,11 +168,13 @@ public class ReservaDAO {
         }
     }
 
-    public int contarFuturasAtivasDoUsuario(long usuarioId, LocalDate hoje) {
-        String sql = "SELECT COUNT(*) FROM reservas WHERE usuario_id = ? AND data > ? AND status IN ('PENDENTE', 'CONFIRMADA')";
+    public int contarFuturasAtivasDoUsuario(long usuarioId, java.time.LocalDateTime instante) {
+        String sql = "SELECT COUNT(*) FROM reservas WHERE usuario_id = ? AND (data > ? OR (data = ? AND hora_inicio > ?)) AND status IN ('PENDENTE', 'CONFIRMADA')";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, usuarioId);
-            ps.setDate(2, Date.valueOf(hoje));
+            ps.setDate(2, Date.valueOf(instante.toLocalDate()));
+            ps.setDate(3, Date.valueOf(instante.toLocalDate()));
+            ps.setInt(4, instante.getHour());
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
             }
