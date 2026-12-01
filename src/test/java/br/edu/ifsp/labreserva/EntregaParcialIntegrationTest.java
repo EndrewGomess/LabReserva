@@ -1,5 +1,6 @@
 package br.edu.ifsp.labreserva;
 
+import br.edu.ifsp.labreserva.cli.ConexaoDireta;
 import br.edu.ifsp.labreserva.cli.ImportadorReservas;
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Laboratorio;
@@ -40,7 +41,7 @@ class EntregaParcialIntegrationTest {
 
     @BeforeEach
     void setup() throws Exception {
-        cf = new ConnectionFactory(
+        cf = new ConexaoDireta(
                 "jdbc:h2:mem:labreserva_parcial;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
                 "sa", "");
         String ddl = Files.readString(Path.of("schema.sql"))
