@@ -4,6 +4,7 @@ import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.DAOException;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,7 +19,8 @@ public class DashboardServiceImpl implements DashboardService {
         this.cf = cf;
     }
 
-    public Resumo consultar(int usuariosOnline) {
+    public Resumo consultar(int usuariosOnline, UsuarioSessao ator) {
+        Permissoes.exigirAdmin(ator);
         Map<String, Integer> porStatus = new LinkedHashMap<>();
 
         try (Connection conn = cf.abrirConexao()) {

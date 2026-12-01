@@ -13,7 +13,7 @@ public class ListarLaboratoriosCommand implements Command {
     @Override
     public void executar(HttpServletRequest req, HttpServletResponse resp) throws Exception {
         ConnectionFactory cf = PageSupport.getConnectionFactory(req.getServletContext());
-        List<Laboratorio> labs = new LaboratorioServiceImpl(cf).listarTodos();
+        List<Laboratorio> labs = new LaboratorioServiceImpl(cf).listarTodos(PageSupport.getUsuarioLogado(req));
         ApiSupport.escreverJson(resp, HttpServletResponse.SC_OK, labs);
     }
 }

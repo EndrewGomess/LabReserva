@@ -7,7 +7,7 @@ import br.edu.ifsp.labreserva.dao.ReservaDAO;
 import br.edu.ifsp.labreserva.dao.UsuarioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 import br.edu.ifsp.labreserva.validator.ReservaValidator;
@@ -39,15 +39,17 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    public List<Reserva> listarDoUsuario(long usuarioId) {
+    public List<Reserva> listarDoUsuario(UsuarioSessao ator) {
+        Permissoes.exigirUsuario(ator);
         try (Connection conn = connectionFactory.abrirConexao()) {
-            return new ReservaDAO(conn).listarPorUsuario(usuarioId);
+            return new ReservaDAO(conn).listarPorUsuario(ator.getId());
         } catch (SQLException e) {
             throw new DAOException("Erro ao listar reservas do usuario", e);
         }
     }
 
-    public List<Reserva> listarPendentes() {
+    public List<Reserva> listarPendentes(UsuarioSessao ator) {
+        Permissoes.exigirAdmin(ator);
         try (Connection conn = connectionFactory.abrirConexao()) {
             return new ReservaDAO(conn).listarPendentes();
         } catch (SQLException e) {
@@ -55,7 +57,8 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    public Reserva criarReserva(Reserva reserva, Usuario usuario) {
+    public Reserva criarReserva(Reserva reserva, UsuarioSessao usuario) {
+        Permissoes.exigirUsuario(usuario);
         validarCamposComuns(reserva, usuario);
         LocalDate hoje = LocalDate.now();
         validarData(reserva.getData(), hoje, true);
@@ -105,7 +108,8 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    public List<Reserva> criarReservaRecorrente(Reserva base, int semanas, Usuario usuario) {
+    public List<Reserva> criarReservaRecorrente(Reserva base, int semanas, UsuarioSessao usuario) {
+        Permissoes.exigirUsuario(usuario);
         if (!usuario.getPerfil().podeSolicitarRecorrente()) {
             throw new RegraNegocioException(403, "Apenas professores e administradores podem criar reservas recorrentes.");
         }
@@ -179,8 +183,8 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    public void aprovarReserva(long reservaId, Usuario admin) {
-        exigirAdmin(admin);
+    public void aprovarReserva(long reservaId, UsuarioSessao admin) {
+        Permissoes.exigirAdmin(admin);
         try (Connection conn = connectionFactory.abrirConexao()) {
             conn.setAutoCommit(false);
             try {
@@ -217,8 +221,8 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    public void recusarReserva(long reservaId, Usuario admin) {
-        exigirAdmin(admin);
+    public void recusarReserva(long reservaId, UsuarioSessao admin) {
+        Permissoes.exigirAdmin(admin);
         try (Connection conn = connectionFactory.abrirConexao()) {
             conn.setAutoCommit(false);
             try {
@@ -239,7 +243,8 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    public void cancelarReserva(long reservaId, Usuario ator) {
+    public void cancelarReserva(long reservaId, UsuarioSessao ator) {
+        Permissoes.exigirUsuario(ator);
         try (Connection conn = connectionFactory.abrirConexao()) {
             conn.setAutoCommit(false);
             try {
@@ -271,7 +276,7 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
-    private void validarCamposComuns(Reserva reserva, Usuario usuario) {
+    private void validarCamposComuns(Reserva reserva, UsuarioSessao usuario) {
         List<String> erros = new ReservaValidator().validar(reserva, false, null);
         if (!erros.isEmpty()) {
             throw new RegraNegocioException(400, String.join(" ", erros), erros);
@@ -310,12 +315,6 @@ public class ReservaServiceImpl implements ReservaService {
     private boolean ehDiaUtil(LocalDate data) {
         DayOfWeek dia = data.getDayOfWeek();
         return dia != DayOfWeek.SATURDAY && dia != DayOfWeek.SUNDAY;
-    }
-
-    private void exigirAdmin(Usuario usuario) {
-        if (usuario == null || !usuario.getPerfil().isAdmin()) {
-            throw new RegraNegocioException(403, "Operacao restrita ao administrador.");
-        }
     }
 
     private void rollbackSilencioso(Connection conn) {

@@ -122,11 +122,11 @@ public class NovaReservaPageServlet extends HttpServlet {
         ReservaService service = new ReservaServiceImpl(cf);
         try {
             if (recorrente) {
-                List<Reserva> criadas = service.criarReservaRecorrente(reserva, semanas, usuario.paraUsuarioDominio());
+                List<Reserva> criadas = service.criarReservaRecorrente(reserva, semanas, usuario);
                 PageSupport.redirectComSucesso(req, resp, "/minhas-reservas",
                         "Reserva recorrente criada com sucesso (" + criadas.size() + " ocorrencias).");
             } else {
-                Reserva criada = service.criarReserva(reserva, usuario.paraUsuarioDominio());
+                Reserva criada = service.criarReserva(reserva, usuario);
                 PageSupport.redirectComSucesso(req, resp, "/minhas-reservas",
                         "Reserva #" + criada.getId() + " registrada (" + criada.getStatus() + ").");
             }
@@ -139,6 +139,6 @@ public class NovaReservaPageServlet extends HttpServlet {
 
     private void carregarLaboratorios(HttpServletRequest req) throws ServletException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        req.setAttribute("laboratorios", new LaboratorioServiceImpl(cf).listarAtivos());
+        req.setAttribute("laboratorios", new LaboratorioServiceImpl(cf).listarAtivos(PageSupport.getUsuarioLogado(req)));
     }
 }

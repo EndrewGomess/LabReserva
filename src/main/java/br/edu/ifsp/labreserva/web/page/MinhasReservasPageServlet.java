@@ -28,7 +28,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
         }
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        List<Reserva> reservas = new ReservaServiceImpl(cf).listarDoUsuario(usuario.getId());
+        List<Reserva> reservas = new ReservaServiceImpl(cf).listarDoUsuario(usuario);
         Map<Long, Boolean> cancelaveis = new HashMap<>();
         boolean isAdmin = usuario.getPerfil().isAdmin();
         for (Reserva r : reservas) {
@@ -57,7 +57,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
         try {
-            new ReservaServiceImpl(cf).cancelarReserva(reservaId, usuario.paraUsuarioDominio());
+            new ReservaServiceImpl(cf).cancelarReserva(reservaId, usuario);
             PageSupport.redirectComSucesso(req, resp, "/minhas-reservas", "Reserva #" + reservaId + " cancelada.");
         } catch (RegraNegocioException e) {
             PageSupport.redirectComErro(req, resp, "/minhas-reservas", e.getMessage());

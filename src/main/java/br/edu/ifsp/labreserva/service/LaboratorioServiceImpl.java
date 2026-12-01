@@ -4,6 +4,7 @@ import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.DAOException;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -25,11 +26,13 @@ public class LaboratorioServiceImpl implements LaboratorioService {
         }
     }
 
-    public List<Laboratorio> listarAtivos() {
+    public List<Laboratorio> listarAtivos(UsuarioSessao ator) {
+        Permissoes.exigirUsuario(ator);
         return executar(LaboratorioDAO::listarAtivos);
     }
 
-    public List<Laboratorio> listarTodos() {
+    public List<Laboratorio> listarTodos(UsuarioSessao ator) {
+        Permissoes.exigirUsuario(ator);
         return executar(LaboratorioDAO::listarTodos);
     }
 
@@ -37,11 +40,13 @@ public class LaboratorioServiceImpl implements LaboratorioService {
         return executar(dao -> dao.buscarPorCodigo(codigo)).orElseThrow(this::ausente);
     }
 
-    public Laboratorio buscarPorId(long id) {
+    public Laboratorio buscarPorId(long id, UsuarioSessao ator) {
+        Permissoes.exigirAdmin(ator);
         return executar(dao -> dao.buscarPorId(id)).orElseThrow(this::ausente);
     }
 
-    public Laboratorio salvar(Laboratorio lab) {
+    public Laboratorio salvar(Laboratorio lab, UsuarioSessao ator) {
+        Permissoes.exigirAdmin(ator);
         List<String> erros = new LaboratorioValidator().validar(lab);
         if (!erros.isEmpty()) {
             throw new RegraNegocioException(400, String.join(" ", erros), erros);
@@ -69,7 +74,8 @@ public class LaboratorioServiceImpl implements LaboratorioService {
         });
     }
 
-    public void alterarAtivo(long id, boolean ativo) {
+    public void alterarAtivo(long id, boolean ativo, UsuarioSessao ator) {
+        Permissoes.exigirAdmin(ator);
         if (!executar(dao -> dao.alterarAtivo(id, ativo))) {
             throw ausente();
         }

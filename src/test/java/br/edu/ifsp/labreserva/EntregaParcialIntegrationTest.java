@@ -3,7 +3,6 @@ package br.edu.ifsp.labreserva;
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
@@ -85,7 +84,7 @@ class EntregaParcialIntegrationTest {
 
     @Test
     void alunoDeveRespeitarLimiteDe2HorasE2ReservasFuturasAtivas() {
-        Usuario aluno = authService.autenticar("endrew.aluno@ifsp.edu.br", "senha123").paraUsuarioDominio();
+        UsuarioSessao aluno = authService.autenticar("endrew.aluno@ifsp.edu.br", "senha123");
         LocalDate dataLivre = proximoDiaUtil(15);
 
         Reserva longa = new Reserva();
@@ -119,7 +118,7 @@ class EntregaParcialIntegrationTest {
 
     @Test
     void laboratorioInativoNaoDeveReceberReservas() {
-        Usuario prof = authService.autenticar("ana.prof@ifsp.edu.br", "senha123").paraUsuarioDominio();
+        UsuarioSessao prof = authService.autenticar("ana.prof@ifsp.edu.br", "senha123");
         Reserva r = new Reserva();
         r.setLaboratorioId(4L);
         r.setData(proximoDiaUtil(16));

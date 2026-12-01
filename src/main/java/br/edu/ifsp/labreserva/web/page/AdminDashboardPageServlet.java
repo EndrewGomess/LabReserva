@@ -17,7 +17,7 @@ public class AdminDashboardPageServlet extends HttpServlet {
             throws ServletException, IOException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
         Integer online = (Integer) getServletContext().getAttribute("sessoesAtivas");
-        var resumo = new DashboardServiceImpl(cf).consultar(online == null ? 0 : online);
+        var resumo = new DashboardServiceImpl(cf).consultar(online == null ? 0 : online, PageSupport.getUsuarioLogado(req));
         req.setAttribute("totalLabs", resumo.totalLabs());
         req.setAttribute("labsAtivos", resumo.labsAtivos());
         req.setAttribute("usuariosOnline", resumo.usuariosOnline());

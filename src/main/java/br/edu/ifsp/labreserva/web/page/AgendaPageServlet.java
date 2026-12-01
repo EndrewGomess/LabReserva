@@ -37,7 +37,7 @@ public class AgendaPageServlet extends HttpServlet {
             throws ServletException, IOException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
 
-        List<Laboratorio> labs = new LaboratorioServiceImpl(cf).listarAtivos();
+        List<Laboratorio> labs = new LaboratorioServiceImpl(cf).listarAtivos(PageSupport.getUsuarioLogado(req));
 
         if (labs.isEmpty()) {
             req.setAttribute("laboratorios", labs);

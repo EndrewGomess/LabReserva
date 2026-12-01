@@ -7,6 +7,7 @@ import br.edu.ifsp.labreserva.dao.UsuarioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.Usuario;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
@@ -69,8 +70,8 @@ class JdbcTransacoesTest {
 
     @Test
     void deveImpedirDuasReservasSimultaneasNaMesmaFaixa() throws Exception {
-        Usuario prof1 = buscarUsuario("ana.prof@ifsp.edu.br");
-        Usuario prof2 = buscarUsuario("marcos.prof@ifsp.edu.br");
+        UsuarioSessao prof1 = buscarUsuario("ana.prof@ifsp.edu.br");
+        UsuarioSessao prof2 = buscarUsuario("marcos.prof@ifsp.edu.br");
         LocalDate dataLivre = proximoDiaUtilSemReserva(18);
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -94,7 +95,7 @@ class JdbcTransacoesTest {
 
     @Test
     void recorrenciaDeveSerTudoOuNadaInformandoDatasComFalha() throws Exception {
-        Usuario prof = buscarUsuario("ana.prof@ifsp.edu.br");
+        UsuarioSessao prof = buscarUsuario("ana.prof@ifsp.edu.br");
         LocalDate semana1 = proximoDiaUtilSemReserva(10);
         LocalDate semana2 = semana1.plusWeeks(1);
 
@@ -117,8 +118,8 @@ class JdbcTransacoesTest {
 
     @Test
     void aprovacaoDeveRevalidarConflitoComConfirmadaNaMesmaTransacao() throws Exception {
-        Usuario aluno = buscarUsuario("iago.aluno@ifsp.edu.br");
-        Usuario admin = buscarUsuario("admin@ifsp.edu.br");
+        UsuarioSessao aluno = buscarUsuario("iago.aluno@ifsp.edu.br");
+        UsuarioSessao admin = buscarUsuario("admin@ifsp.edu.br");
         LocalDate data = proximoDiaUtilSemReserva(12);
 
         Reserva pendente = novaReserva(3L, data, 15, 17, "Estudo monitorado");
@@ -138,7 +139,7 @@ class JdbcTransacoesTest {
 
     @Test
     void consultasJ03EHorarioAdjacenteSemConflitoDevemFuncionar() throws Exception {
-        Usuario prof = buscarUsuario("ana.prof@ifsp.edu.br");
+        UsuarioSessao prof = buscarUsuario("ana.prof@ifsp.edu.br");
         LocalDate data = proximoDiaUtilSemReserva(14);
 
         Reserva primeira = novaReserva(3L, data, 8, 10, "Primeira aula da manha");
@@ -159,7 +160,7 @@ class JdbcTransacoesTest {
 
     @Test
     void deveSerializarCotaDoAlunoEmLaboratoriosDiferentes() throws Exception {
-        Usuario aluno = buscarUsuario("endrew.aluno@ifsp.edu.br");
+        UsuarioSessao aluno = buscarUsuario("endrew.aluno@ifsp.edu.br");
         LocalDate data = proximoDiaUtilSemReserva(17);
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch inicio = new CountDownLatch(1);
@@ -185,7 +186,7 @@ class JdbcTransacoesTest {
 
     @Test
     void serieDeOitoSemanasPermiteUltimaAposTrintaDiasEListaTodasAsFalhas() throws Exception {
-        Usuario professor = buscarUsuario("ana.prof@ifsp.edu.br");
+        UsuarioSessao professor = buscarUsuario("ana.prof@ifsp.edu.br");
         LocalDate inicio = proximoDiaUtilSemReserva(9);
         Reserva base = novaReserva(3L, inicio, 22, 23, "Aula semanal");
         var serie = reservaService.criarReservaRecorrente(base, 8, professor);
@@ -204,7 +205,7 @@ class JdbcTransacoesTest {
 
     @Test
     void deveValidarLimitesDeCapacidadeDataDuracaoEFinalidade() throws Exception {
-        Usuario professor = buscarUsuario("ana.prof@ifsp.edu.br");
+        UsuarioSessao professor = buscarUsuario("ana.prof@ifsp.edu.br");
         LocalDate data = proximoDiaUtilSemReserva(10);
         Reserva r = novaReserva(3L, data, 7, 11, "12345");
         r.setParticipantes(40);
@@ -229,7 +230,7 @@ class JdbcTransacoesTest {
         assertTrue(reservaService.criarReserva(r, professor).getId() > 0);
     }
 
-    private boolean tentarReservar(Usuario u, long labId, LocalDate data, int ini, int fim) {
+    private boolean tentarReservar(UsuarioSessao u, long labId, LocalDate data, int ini, int fim) {
         try {
             reservaService.criarReserva(novaReserva(labId, data, ini, fim, "Teste concorrencia"), u);
             return true;
@@ -238,9 +239,10 @@ class JdbcTransacoesTest {
         }
     }
 
-    private Usuario buscarUsuario(String email) throws Exception {
+    private UsuarioSessao buscarUsuario(String email) throws Exception {
         try (Connection conn = cf.abrirConexao()) {
-            return new UsuarioDAO(conn).buscarPorEmail(email).orElseThrow();
+            Usuario usuario = new UsuarioDAO(conn).buscarPorEmail(email).orElseThrow();
+            return new UsuarioSessao(usuario.getId(), usuario.getNome(), usuario.getPerfil());
         }
     }
 

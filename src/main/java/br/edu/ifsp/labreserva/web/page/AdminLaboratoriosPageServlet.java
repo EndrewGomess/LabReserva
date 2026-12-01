@@ -22,7 +22,7 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
         Long editId = PageSupport.parseLongSeguro(req.getParameter("editar"));
         if (editId != null) {
             ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-            Laboratorio lab = new LaboratorioServiceImpl(cf).buscarPorId(editId);
+            Laboratorio lab = new LaboratorioServiceImpl(cf).buscarPorId(editId, PageSupport.getUsuarioLogado(req));
             req.setAttribute("formId", lab.getId());
             req.setAttribute("formCodigo", lab.getCodigo());
             req.setAttribute("formNome", lab.getNome());
@@ -44,7 +44,7 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
             boolean novoAtivo = "true".equalsIgnoreCase(req.getParameter("ativo"));
             if (id != null) {
                 try {
-                    new LaboratorioServiceImpl(cf).alterarAtivo(id, novoAtivo);
+                    new LaboratorioServiceImpl(cf).alterarAtivo(id, novoAtivo, PageSupport.getUsuarioLogado(req));
                     PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios", "Status atualizado.");
                 } catch (RegraNegocioException e) {
                     carregarLista(req);
@@ -84,7 +84,7 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
             if (idStr != null && !idStr.isBlank() && lab.getId() == null) {
                 throw new RegraNegocioException(400, "Identificador invalido.");
             }
-            new LaboratorioServiceImpl(cf).salvar(lab);
+            new LaboratorioServiceImpl(cf).salvar(lab, PageSupport.getUsuarioLogado(req));
             PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios", "Laboratorio salvo.");
         } catch (RegraNegocioException e) {
             carregarLista(req);
@@ -94,6 +94,6 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
 
     private void carregarLista(HttpServletRequest req) throws ServletException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        req.setAttribute("laboratorios", new LaboratorioServiceImpl(cf).listarTodos());
+        req.setAttribute("laboratorios", new LaboratorioServiceImpl(cf).listarTodos(PageSupport.getUsuarioLogado(req)));
     }
 }

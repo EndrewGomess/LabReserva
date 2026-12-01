@@ -21,7 +21,7 @@ public class AdminPendentesPageServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        List<Reserva> pendentes = new ReservaServiceImpl(cf).listarPendentes();
+        List<Reserva> pendentes = new ReservaServiceImpl(cf).listarPendentes(PageSupport.getUsuarioLogado(req));
         req.setAttribute("pendentes", pendentes);
         PageSupport.forward(req, resp, "admin-pendentes.jsp");
     }
@@ -46,11 +46,11 @@ public class AdminPendentesPageServlet extends HttpServlet {
         ReservaService service = new ReservaServiceImpl(cf);
         try {
             if ("aprovar".equals(acao)) {
-                service.aprovarReserva(reservaId, admin.paraUsuarioDominio());
+                service.aprovarReserva(reservaId, admin);
                 PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
                         "Reserva #" + reservaId + " aprovada.");
             } else if ("recusar".equals(acao)) {
-                service.recusarReserva(reservaId, admin.paraUsuarioDominio());
+                service.recusarReserva(reservaId, admin);
                 PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
                         "Reserva #" + reservaId + " recusada.");
             } else {
