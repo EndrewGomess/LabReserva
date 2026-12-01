@@ -49,14 +49,14 @@ public class LaboratorioServiceImpl implements LaboratorioService {
         Permissoes.exigirAdmin(ator);
         List<String> erros = new LaboratorioValidator().validar(lab);
         if (!erros.isEmpty()) {
-            throw new RegraNegocioException(400, String.join(" ", erros), erros);
+            throw new DadosInvalidosException(String.join(" ", erros), erros);
         }
         try {
             return persistir(lab);
         } catch (DAOException e) {
             if (e.getCause() instanceof SQLException sql
                     && (sql.getErrorCode() == 1062 || "23505".equals(sql.getSQLState()))) {
-                throw new RegraNegocioException(400, "Codigo de laboratorio ja cadastrado.");
+                throw new DadosInvalidosException("Codigo de laboratorio ja cadastrado.");
             }
             throw e;
         }
@@ -82,6 +82,6 @@ public class LaboratorioServiceImpl implements LaboratorioService {
     }
 
     private RegraNegocioException ausente() {
-        return new RegraNegocioException(404, "Laboratorio nao encontrado.");
+        return new RecursoNaoEncontradoException("Laboratorio nao encontrado.");
     }
 }

@@ -113,6 +113,7 @@ public class NovaReservaPageServlet extends HttpServlet {
         }
         if (reserva.getData() == null || !erros.isEmpty()) {
             erros.addAll(new ReservaValidator().validar(reserva, false, null));
+            resp.setStatus(400);
             carregarLaboratorios(req);
             PageSupport.forwardComErros(req, resp, "nova-reserva.jsp", erros);
             return;
@@ -131,6 +132,7 @@ public class NovaReservaPageServlet extends HttpServlet {
                         "Reserva #" + criada.getId() + " registrada (" + criada.getStatus() + ").");
             }
         } catch (RegraNegocioException e) {
+            resp.setStatus(e.getStatusHttp());
             carregarLaboratorios(req);
             PageSupport.forwardComErros(req, resp, "nova-reserva.jsp",
                     e.getDetalhes().isEmpty() ? List.of(e.getMessage()) : e.getDetalhes());

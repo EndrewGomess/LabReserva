@@ -20,17 +20,17 @@ public class AuthServiceImpl implements AuthService {
 
     public UsuarioSessao autenticar(String email, String senha) {
         if (email == null || email.isBlank() || senha == null || senha.isEmpty()) {
-            throw new RegraNegocioException(401, MSG_CREDENCIAIS_INVALIDAS);
+            throw new AutenticacaoException(MSG_CREDENCIAIS_INVALIDAS);
         }
 
         try (Connection conn = connectionFactory.abrirConexao()) {
             Optional<Usuario> opt = new UsuarioDAO(conn).buscarPorEmail(email.trim());
             if (opt.isEmpty()) {
-                throw new RegraNegocioException(401, MSG_CREDENCIAIS_INVALIDAS);
+                throw new AutenticacaoException(MSG_CREDENCIAIS_INVALIDAS);
             }
             Usuario u = opt.get();
             if (!BCrypt.checkpw(senha, u.getSenhaHash())) {
-                throw new RegraNegocioException(401, MSG_CREDENCIAIS_INVALIDAS);
+                throw new AutenticacaoException(MSG_CREDENCIAIS_INVALIDAS);
             }
             return new UsuarioSessao(u.getId(), u.getNome(), u.getPerfil());
         } catch (SQLException e) {

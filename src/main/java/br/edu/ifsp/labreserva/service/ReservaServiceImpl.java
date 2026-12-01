@@ -70,24 +70,23 @@ public class ReservaServiceImpl implements ReservaService {
                 ReservaDAO reservaDao = new ReservaDAO(conn);
 
                 if (usuario.getPerfil() == Perfil.ALUNO && !new UsuarioDAO(conn).travar(usuario.getId())) {
-                    throw new RegraNegocioException(404, "Usuario nao encontrado.");
+                    throw new RecursoNaoEncontradoException("Usuario nao encontrado.");
                 }
                 Laboratorio lab = labDao.travarParaAtualizacao(reserva.getLaboratorioId())
-                        .orElseThrow(() -> new RegraNegocioException(404, "Laboratorio nao encontrado."));
+                        .orElseThrow(() -> new RecursoNaoEncontradoException("Laboratorio nao encontrado."));
                 validarLaboratorioECapacidade(lab, reserva.getParticipantes());
 
                 if (usuario.getPerfil() == Perfil.ALUNO) {
                     int futuras = reservaDao.contarFuturasAtivasDoUsuario(usuario.getId(), java.time.LocalDateTime.now());
                     if (futuras >= 2) {
-                        throw new RegraNegocioException(422, "Aluno pode ter no maximo 2 reservas futuras ativas.");
+                        throw new RegraNegocioException("Aluno pode ter no maximo 2 reservas futuras ativas.");
                     }
                 }
 
                 List<Reserva> conflitos = reservaDao.buscarSobrepostas(
                         lab.getId(), reserva.getData(), reserva.getHoraInicio(), reserva.getHoraFim());
                 if (!conflitos.isEmpty()) {
-                    throw new RegraNegocioException(409,
-                            "Horario indisponivel em " + reserva.getData().format(FMT_DATA) + ".");
+                    throw new ConflitoHorarioException("Horario indisponivel em " + reserva.getData().format(FMT_DATA) + ".");
                 }
 
                 reserva.setUsuarioId(usuario.getId());
@@ -111,10 +110,10 @@ public class ReservaServiceImpl implements ReservaService {
     public List<Reserva> criarReservaRecorrente(Reserva base, int semanas, UsuarioSessao usuario) {
         Permissoes.exigirUsuario(usuario);
         if (!usuario.getPerfil().podeSolicitarRecorrente()) {
-            throw new RegraNegocioException(403, "Apenas professores e administradores podem criar reservas recorrentes.");
+            throw new AcessoNegadoException("Apenas professores e administradores podem criar reservas recorrentes.");
         }
         if (!ReservaValidator.semanasValidas(semanas)) {
-            throw new RegraNegocioException(422, "A recorrencia deve ter entre 2 e 8 semanas.");
+            throw new RegraNegocioException("A recorrencia deve ter entre 2 e 8 semanas.");
         }
         validarCamposComuns(base, usuario);
         LocalDate hoje = LocalDate.now();
@@ -126,7 +125,7 @@ public class ReservaServiceImpl implements ReservaService {
                 ReservaDAO reservaDao = new ReservaDAO(conn);
 
                 Laboratorio lab = labDao.travarParaAtualizacao(base.getLaboratorioId())
-                        .orElseThrow(() -> new RegraNegocioException(404, "Laboratorio nao encontrado."));
+                        .orElseThrow(() -> new RecursoNaoEncontradoException("Laboratorio nao encontrado."));
 
                 List<String> falhas = new ArrayList<>();
                 List<LocalDate> datas = new ArrayList<>();
@@ -152,7 +151,7 @@ public class ReservaServiceImpl implements ReservaService {
 
                 if (!falhas.isEmpty()) {
                     String msg = "Recorrencia nao gravada. Datas que falharam: " + String.join(", ", falhas);
-                    throw new RegraNegocioException(houveConflito ? 409 : 422, msg, falhas);
+                    throw houveConflito ? new ConflitoHorarioException(msg, falhas) : new RegraNegocioException(msg, falhas);
                 }
 
                 String grupo = "REC-" + UUID.randomUUID();
@@ -192,11 +191,11 @@ public class ReservaServiceImpl implements ReservaService {
                 LaboratorioDAO labDao = new LaboratorioDAO(conn);
 
                 Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
-                        .orElseThrow(() -> new RegraNegocioException(404, "Reserva nao encontrada."));
+                        .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
                 labDao.travarParaAtualizacao(reserva.getLaboratorioId());
 
                 if (reserva.getStatus() != StatusReserva.PENDENTE) {
-                    throw new RegraNegocioException(422, "Somente reservas pendentes podem ser aprovadas.");
+                    throw new RegraNegocioException("Somente reservas pendentes podem ser aprovadas.");
                 }
 
                 List<Reserva> conflitos = reservaDao.buscarConfirmadasSobrepostas(
@@ -206,8 +205,7 @@ public class ReservaServiceImpl implements ReservaService {
                         reserva.getHoraFim(),
                         reserva.getId());
                 if (!conflitos.isEmpty()) {
-                    throw new RegraNegocioException(409,
-                            "Nao e possivel aprovar: horario passou a conflitar com reserva confirmada.");
+                    throw new ConflitoHorarioException("Nao e possivel aprovar: horario passou a conflitar com reserva confirmada.");
                 }
 
                 reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CONFIRMADA);
@@ -228,9 +226,9 @@ public class ReservaServiceImpl implements ReservaService {
             try {
                 ReservaDAO reservaDao = new ReservaDAO(conn);
                 Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
-                        .orElseThrow(() -> new RegraNegocioException(404, "Reserva nao encontrada."));
+                        .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
                 if (reserva.getStatus() != StatusReserva.PENDENTE) {
-                    throw new RegraNegocioException(422, "Somente reservas pendentes podem ser recusadas.");
+                    throw new RegraNegocioException("Somente reservas pendentes podem ser recusadas.");
                 }
                 reservaDao.atualizarStatus(reserva.getId(), StatusReserva.RECUSADA);
                 conn.commit();
@@ -250,19 +248,18 @@ public class ReservaServiceImpl implements ReservaService {
             try {
                 ReservaDAO reservaDao = new ReservaDAO(conn);
                 Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
-                        .orElseThrow(() -> new RegraNegocioException(404, "Reserva nao encontrada."));
+                        .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
 
                 boolean ehAdmin = ator.getPerfil().isAdmin();
                 boolean ehDono = ator.getId().equals(reserva.getUsuarioId());
                 if (!ehAdmin && !ehDono) {
-                    throw new RegraNegocioException(403, "Sem permissao para cancelar esta reserva.");
+                    throw new AcessoNegadoException("Sem permissao para cancelar esta reserva.");
                 }
                 if (!reserva.getStatus().isAtiva()) {
-                    throw new RegraNegocioException(422, "Esta reserva ja nao esta ativa.");
+                    throw new RegraNegocioException("Esta reserva ja nao esta ativa.");
                 }
                 if (!reserva.isPodeCancelar(ator.getId(), ehAdmin)) {
-                        throw new RegraNegocioException(422,
-                                "Cancelamento pelo dono so e permitido ate 1 hora antes do inicio.");
+                        throw new RegraNegocioException("Cancelamento pelo dono so e permitido ate 1 hora antes do inicio.");
                 }
 
                 reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CANCELADA);
@@ -279,36 +276,35 @@ public class ReservaServiceImpl implements ReservaService {
     private void validarCamposComuns(Reserva reserva, UsuarioSessao usuario) {
         List<String> erros = new ReservaValidator().validar(reserva, false, null);
         if (!erros.isEmpty()) {
-            throw new RegraNegocioException(400, String.join(" ", erros), erros);
+            throw new DadosInvalidosException(String.join(" ", erros), erros);
         }
         int duracao = reserva.getDuracaoHoras();
         if (usuario.getPerfil() == Perfil.ALUNO && duracao > 2) {
-            throw new RegraNegocioException(422, "Aluno pode reservar no maximo 2 horas por reserva.");
+            throw new RegraNegocioException("Aluno pode reservar no maximo 2 horas por reserva.");
         }
         if (usuario.getPerfil() == Perfil.PROFESSOR && duracao > 4) {
-            throw new RegraNegocioException(422, "Professor pode reservar no maximo 4 horas por reserva.");
+            throw new RegraNegocioException("Professor pode reservar no maximo 4 horas por reserva.");
         }
     }
 
     private void validarData(LocalDate data, LocalDate hoje, boolean limitarAntecedencia) {
         if (!data.isAfter(hoje)) {
-            throw new RegraNegocioException(422, "A data da reserva deve ser futura.");
+            throw new RegraNegocioException("A data da reserva deve ser futura.");
         }
         if (limitarAntecedencia && data.isAfter(hoje.plusDays(30))) {
-            throw new RegraNegocioException(422, "A data da reserva deve estar no maximo 30 dias a frente.");
+            throw new RegraNegocioException("A data da reserva deve estar no maximo 30 dias a frente.");
         }
         if (!ehDiaUtil(data)) {
-            throw new RegraNegocioException(422, "Reservas sao permitidas apenas de segunda a sexta.");
+            throw new RegraNegocioException("Reservas sao permitidas apenas de segunda a sexta.");
         }
     }
 
     private void validarLaboratorioECapacidade(Laboratorio lab, int participantes) {
         if (!lab.isAtivo()) {
-            throw new RegraNegocioException(422, "Laboratorio inativo nao recebe reservas.");
+            throw new RegraNegocioException("Laboratorio inativo nao recebe reservas.");
         }
         if (participantes < 1 || participantes > lab.getCapacidade()) {
-            throw new RegraNegocioException(422,
-                    "Numero de participantes deve estar entre 1 e " + lab.getCapacidade() + ".");
+            throw new RegraNegocioException("Numero de participantes deve estar entre 1 e " + lab.getCapacidade() + ".");
         }
     }
 

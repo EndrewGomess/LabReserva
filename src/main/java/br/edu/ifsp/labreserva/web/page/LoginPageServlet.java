@@ -50,6 +50,7 @@ public class LoginPageServlet extends HttpServlet {
         req.setAttribute("formLembrarEmail", lembrarEmail);
 
         if (email.isEmpty() || senha.isEmpty()) {
+            resp.setStatus(400);
             PageSupport.forwardComErros(req, resp, "login.jsp", List.of("Informe e-mail e senha."));
             return;
         }
@@ -70,6 +71,7 @@ public class LoginPageServlet extends HttpServlet {
 
             PageSupport.redirectComSucesso(req, resp, "/agenda", "Bem-vindo, " + usuarioSessao.getNome() + "!");
         } catch (RegraNegocioException e) {
+            resp.setStatus(e.getStatusHttp());
             PageSupport.forwardComErros(req, resp, "login.jsp", List.of(e.getMessage()));
         }
     }

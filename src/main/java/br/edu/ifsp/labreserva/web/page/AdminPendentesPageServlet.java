@@ -38,7 +38,9 @@ public class AdminPendentesPageServlet extends HttpServlet {
         Long reservaId = PageSupport.parseLongSeguro(req.getParameter("reservaId"));
         String acao = req.getParameter("acao");
         if (reservaId == null || acao == null) {
-            PageSupport.redirectComErro(req, resp, "/admin/pendentes", "Acao ou reserva invalida.");
+            resp.setStatus(400);
+            req.setAttribute("erros", java.util.List.of("Acao ou reserva invalida."));
+            doGet(req, resp);
             return;
         }
 
@@ -54,10 +56,14 @@ public class AdminPendentesPageServlet extends HttpServlet {
                 PageSupport.redirectComSucesso(req, resp, "/admin/pendentes",
                         "Reserva #" + reservaId + " recusada.");
             } else {
-                PageSupport.redirectComErro(req, resp, "/admin/pendentes", "Acao desconhecida.");
+                resp.setStatus(400);
+                req.setAttribute("erros", java.util.List.of("Acao desconhecida."));
+                doGet(req, resp);
             }
         } catch (RegraNegocioException e) {
-            PageSupport.redirectComErro(req, resp, "/admin/pendentes", e.getMessage());
+            resp.setStatus(e.getStatusHttp());
+            req.setAttribute("erros", java.util.List.of(e.getMessage()));
+            doGet(req, resp);
         }
     }
 }

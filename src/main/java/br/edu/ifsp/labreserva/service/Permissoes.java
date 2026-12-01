@@ -7,14 +7,14 @@ final class Permissoes {
 
     static void exigirUsuario(UsuarioSessao ator) {
         if (ator == null || ator.getId() == null || ator.getPerfil() == null) {
-            throw new RegraNegocioException(401, "Autenticacao necessaria.");
+            throw new AutenticacaoException("Autenticacao necessaria.");
         }
     }
 
     static void exigirAdmin(UsuarioSessao ator) {
         exigirUsuario(ator);
         if (!ator.getPerfil().isAdmin()) {
-            throw new RegraNegocioException(403, "Operacao restrita ao administrador.");
+            throw new AcessoNegadoException("Operacao restrita ao administrador.");
         }
     }
 }

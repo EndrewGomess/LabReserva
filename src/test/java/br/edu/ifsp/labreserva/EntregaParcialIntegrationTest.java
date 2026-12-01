@@ -6,8 +6,13 @@ import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
+import br.edu.ifsp.labreserva.service.AcessoNegadoException;
 import br.edu.ifsp.labreserva.service.AuthService;
 import br.edu.ifsp.labreserva.service.AuthServiceImpl;
+import br.edu.ifsp.labreserva.service.DadosInvalidosException;
+import br.edu.ifsp.labreserva.service.DashboardServiceImpl;
+import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
+import br.edu.ifsp.labreserva.service.RecursoNaoEncontradoException;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
 import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
@@ -128,6 +133,34 @@ class EntregaParcialIntegrationTest {
         r.setFinalidade("Tentativa em laboratorio inativo");
 
         assertThrows(RegraNegocioException.class, () -> reservaService.criarReserva(r, prof));
+    }
+
+    @Test
+    void servicosDevemAplicarPerfilValidacaoENaoEncontrado() {
+        var admin = authService.autenticar("admin@ifsp.edu.br", "senha123");
+        var aluno = authService.autenticar("iago.aluno@ifsp.edu.br", "senha123");
+        var labs = new LaboratorioServiceImpl(cf);
+        assertEquals(403, assertThrows(AcessoNegadoException.class,
+                () -> reservaService.listarPendentes(aluno)).getStatusHttp());
+        assertEquals(403, assertThrows(AcessoNegadoException.class,
+                () -> labs.salvar(new Laboratorio(), aluno)).getStatusHttp());
+        assertEquals(400, assertThrows(DadosInvalidosException.class,
+                () -> labs.salvar(new Laboratorio(), admin)).getStatusHttp());
+        assertEquals(404, assertThrows(RecursoNaoEncontradoException.class,
+                () -> labs.alterarAtivo(9999, false, admin)).getStatusHttp());
+        assertEquals(4, new DashboardServiceImpl(cf).consultar(1, admin).totalLabs());
+    }
+
+    @Test
+    void codigoDuplicadoDeveSerRejeitadoSemAlterarCadastro() {
+        var admin = authService.autenticar("admin@ifsp.edu.br", "senha123");
+        var labs = new LaboratorioServiceImpl(cf);
+        var original = labs.buscarPorCodigo("LAB01");
+        var duplicado = new Laboratorio(null, "lab01", "Outro laboratorio", 15, "Projetor", true);
+        var erro = assertThrows(DadosInvalidosException.class, () -> labs.salvar(duplicado, admin));
+        assertEquals(400, erro.getStatusHttp());
+        assertEquals(original.getNome(), labs.buscarPorCodigo("LAB01").getNome());
+        assertEquals(4, labs.listarTodos(admin).size());
     }
 
     private LocalDate proximoDiaUtil(int dias) {

@@ -51,7 +51,9 @@ public class MinhasReservasPageServlet extends HttpServlet {
 
         Long reservaId = PageSupport.parseLongSeguro(req.getParameter("reservaId"));
         if (reservaId == null) {
-            PageSupport.redirectComErro(req, resp, "/minhas-reservas", "Reserva invalida para cancelamento.");
+            resp.setStatus(400);
+            req.setAttribute("erros", java.util.List.of("Reserva invalida para cancelamento."));
+            doGet(req, resp);
             return;
         }
 
@@ -60,7 +62,9 @@ public class MinhasReservasPageServlet extends HttpServlet {
             new ReservaServiceImpl(cf).cancelarReserva(reservaId, usuario);
             PageSupport.redirectComSucesso(req, resp, "/minhas-reservas", "Reserva #" + reservaId + " cancelada.");
         } catch (RegraNegocioException e) {
-            PageSupport.redirectComErro(req, resp, "/minhas-reservas", e.getMessage());
+            resp.setStatus(e.getStatusHttp());
+            req.setAttribute("erros", java.util.List.of(e.getMessage()));
+            doGet(req, resp);
         }
     }
 }

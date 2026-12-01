@@ -2,6 +2,7 @@ package br.edu.ifsp.labreserva.web.page;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.service.DadosInvalidosException;
 import br.edu.ifsp.labreserva.service.LaboratorioServiceImpl;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import jakarta.servlet.ServletException;
@@ -22,7 +23,14 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
         Long editId = PageSupport.parseLongSeguro(req.getParameter("editar"));
         if (editId != null) {
             ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-            Laboratorio lab = new LaboratorioServiceImpl(cf).buscarPorId(editId, PageSupport.getUsuarioLogado(req));
+            Laboratorio lab;
+            try {
+                lab = new LaboratorioServiceImpl(cf).buscarPorId(editId, PageSupport.getUsuarioLogado(req));
+            } catch (RegraNegocioException e) {
+                resp.setStatus(e.getStatusHttp());
+                PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", e.getDetalhes());
+                return;
+            }
             req.setAttribute("formId", lab.getId());
             req.setAttribute("formCodigo", lab.getCodigo());
             req.setAttribute("formNome", lab.getNome());
@@ -47,12 +55,15 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
                     new LaboratorioServiceImpl(cf).alterarAtivo(id, novoAtivo, PageSupport.getUsuarioLogado(req));
                     PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios", "Status atualizado.");
                 } catch (RegraNegocioException e) {
+                    resp.setStatus(e.getStatusHttp());
                     carregarLista(req);
                     PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", e.getDetalhes());
                 }
                 return;
             }
-            PageSupport.redirectComErro(req, resp, "/admin/laboratorios", "Laboratorio invalido.");
+            resp.setStatus(400);
+            req.setAttribute("erros", java.util.List.of("Laboratorio invalido."));
+            doGet(req, resp);
             return;
         }
 
@@ -82,11 +93,12 @@ public class AdminLaboratoriosPageServlet extends HttpServlet {
 
         try {
             if (idStr != null && !idStr.isBlank() && lab.getId() == null) {
-                throw new RegraNegocioException(400, "Identificador invalido.");
+                throw new DadosInvalidosException("Identificador invalido.");
             }
             new LaboratorioServiceImpl(cf).salvar(lab, PageSupport.getUsuarioLogado(req));
             PageSupport.redirectComSucesso(req, resp, "/admin/laboratorios", "Laboratorio salvo.");
         } catch (RegraNegocioException e) {
+            resp.setStatus(e.getStatusHttp());
             carregarLista(req);
             PageSupport.forwardComErros(req, resp, "admin-laboratorios.jsp", e.getDetalhes());
         }
