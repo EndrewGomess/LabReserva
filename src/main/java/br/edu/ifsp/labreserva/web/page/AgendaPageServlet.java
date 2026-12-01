@@ -1,5 +1,15 @@
 package br.edu.ifsp.labreserva.web.page;
 
+import br.edu.ifsp.labreserva.dao.ConnectionFactory;
+import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
+import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.model.Reserva;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
@@ -16,20 +26,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
-import br.edu.ifsp.labreserva.model.Reserva;
-import br.edu.ifsp.labreserva.service.ReservaService;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
-/**
- * Pagina de agenda semanal com preferencia do ultimo laboratorio em cookie (S05).
- */
 public class AgendaPageServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
@@ -62,7 +58,6 @@ public class AgendaPageServlet extends HttpServlet {
 
         Laboratorio labSelecionado = escolherLaboratorio(labs, codigoDesejado);
 
-        // S05: grava cookie ultimoLab para reabrir no ultimo laboratorio consultado
         if (codigoParam != null && !codigoParam.isBlank()) {
             Cookie cookie = new Cookie(COOKIE_ULTIMO_LAB,
                     URLEncoder.encode(labSelecionado.getCodigo(), StandardCharsets.UTF_8));
@@ -85,7 +80,7 @@ public class AgendaPageServlet extends HttpServlet {
             diasSemana.add(item);
         }
 
-        List<Reserva> reservas = new ReservaService(cf).buscarAgendaSemana(labSelecionado.getId(), segunda);
+        List<Reserva> reservas = new ReservaServiceImpl(cf).buscarAgendaSemana(labSelecionado.getId(), segunda);
         List<Map<String, Object>> grade = montarGrade(segunda, reservas);
 
         req.setAttribute("laboratorios", labs);

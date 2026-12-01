@@ -1,20 +1,5 @@
 package br.edu.ifsp.labreserva;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.Statement;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.util.List;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
@@ -23,10 +8,24 @@ import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 import br.edu.ifsp.labreserva.service.AuthService;
+import br.edu.ifsp.labreserva.service.AuthServiceImpl;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
 import br.edu.ifsp.labreserva.validator.ReservaValidator;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EntregaParcialIntegrationTest {
 
@@ -50,8 +49,8 @@ class EntregaParcialIntegrationTest {
                 }
             }
         }
-        authService = new AuthService(cf);
-        reservaService = new ReservaService(cf);
+        authService = new AuthServiceImpl(cf);
+        reservaService = new ReservaServiceImpl(cf);
     }
 
     @Test
@@ -89,7 +88,6 @@ class EntregaParcialIntegrationTest {
         Usuario aluno = authService.autenticar("endrew.aluno@ifsp.edu.br", "senha123").paraUsuarioDominio();
         LocalDate dataLivre = proximoDiaUtil(15);
 
-        // Aluno ja possui 1 futura ativa no seed (id=7); tentar 3h deve falhar
         Reserva longa = new Reserva();
         longa.setLaboratorioId(3L);
         longa.setData(dataLivre);
@@ -99,7 +97,6 @@ class EntregaParcialIntegrationTest {
         longa.setFinalidade("Tentativa acima de 2 horas");
         assertThrows(RegraNegocioException.class, () -> reservaService.criarReserva(longa, aluno));
 
-        // 2a reserva futura ativa nasce PENDENTE e funciona
         Reserva segunda = new Reserva();
         segunda.setLaboratorioId(3L);
         segunda.setData(dataLivre);
@@ -110,7 +107,6 @@ class EntregaParcialIntegrationTest {
         Reserva criada = reservaService.criarReserva(segunda, aluno);
         assertEquals(StatusReserva.PENDENTE, criada.getStatus());
 
-        // 3a reserva futura ativa deve ser bloqueada
         Reserva terceira = new Reserva();
         terceira.setLaboratorioId(3L);
         terceira.setData(dataLivre);
@@ -125,7 +121,7 @@ class EntregaParcialIntegrationTest {
     void laboratorioInativoNaoDeveReceberReservas() {
         Usuario prof = authService.autenticar("ana.prof@ifsp.edu.br", "senha123").paraUsuarioDominio();
         Reserva r = new Reserva();
-        r.setLaboratorioId(4L); // LAB04 inativo no schema.sql
+        r.setLaboratorioId(4L);
         r.setData(proximoDiaUtil(16));
         r.setHoraInicio(8);
         r.setHoraFim(10);

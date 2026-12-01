@@ -1,13 +1,5 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import java.io.IOException;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.List;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
@@ -15,11 +7,19 @@ import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import br.edu.ifsp.labreserva.validator.ReservaValidator;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class NovaReservaPageServlet extends HttpServlet {
 
@@ -124,7 +124,7 @@ public class NovaReservaPageServlet extends HttpServlet {
         }
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        ReservaService service = new ReservaService(cf);
+        ReservaService service = new ReservaServiceImpl(cf);
         try {
             if (recorrente) {
                 List<Reserva> criadas = service.criarReservaRecorrente(reserva, semanas, usuario.paraUsuarioDominio());

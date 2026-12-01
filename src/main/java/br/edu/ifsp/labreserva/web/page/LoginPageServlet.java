@@ -1,14 +1,8 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import java.io.IOException;
-import java.net.URLDecoder;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
-import br.edu.ifsp.labreserva.service.AuthService;
+import br.edu.ifsp.labreserva.service.AuthServiceImpl;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
@@ -16,10 +10,12 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
-/**
- * S01, S02, S03, S04: login com AuthService, rotacao de JSESSIONID e cookie HttpOnly lembrarEmail.
- */
 public class LoginPageServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
@@ -60,9 +56,8 @@ public class LoginPageServlet extends HttpServlet {
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
         try {
-            UsuarioSessao usuarioSessao = new AuthService(cf).autenticar(email, senha);
+            UsuarioSessao usuarioSessao = new AuthServiceImpl(cf).autenticar(email, senha);
 
-            // S02: invalida sessao anterior e rotaciona JSESSIONID apos autenticacao
             HttpSession anterior = req.getSession(false);
             if (anterior != null) {
                 anterior.invalidate();
@@ -71,7 +66,6 @@ public class LoginPageServlet extends HttpServlet {
             req.changeSessionId();
             novaSessao.setAttribute(PageSupport.ATRIBUTO_USUARIO_SESSAO, usuarioSessao);
 
-            // S04: cookie HttpOnly apenas com e-mail por 30 dias
             atualizarCookieLembrarEmail(req, resp, email, lembrarEmail);
 
             PageSupport.redirectComSucesso(req, resp, "/agenda", "Bem-vindo, " + usuarioSessao.getNome() + "!");

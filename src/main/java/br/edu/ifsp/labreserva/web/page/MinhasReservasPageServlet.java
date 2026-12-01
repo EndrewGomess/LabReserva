@@ -1,19 +1,18 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
-import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class MinhasReservasPageServlet extends HttpServlet {
 
@@ -29,7 +28,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
         }
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        List<Reserva> reservas = new ReservaService(cf).listarDoUsuario(usuario.getId());
+        List<Reserva> reservas = new ReservaServiceImpl(cf).listarDoUsuario(usuario.getId());
         Map<Long, Boolean> cancelaveis = new HashMap<>();
         boolean isAdmin = usuario.getPerfil().isAdmin();
         for (Reserva r : reservas) {
@@ -58,7 +57,7 @@ public class MinhasReservasPageServlet extends HttpServlet {
 
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
         try {
-            new ReservaService(cf).cancelarReserva(reservaId, usuario.paraUsuarioDominio());
+            new ReservaServiceImpl(cf).cancelarReserva(reservaId, usuario.paraUsuarioDominio());
             PageSupport.redirectComSucesso(req, resp, "/minhas-reservas", "Reserva #" + reservaId + " cancelada.");
         } catch (RegraNegocioException e) {
             PageSupport.redirectComErro(req, resp, "/minhas-reservas", e.getMessage());

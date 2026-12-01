@@ -1,26 +1,5 @@
 package br.edu.ifsp.labreserva;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.Statement;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.dao.ReservaDAO;
@@ -32,6 +11,24 @@ import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 import br.edu.ifsp.labreserva.service.RegraNegocioException;
 import br.edu.ifsp.labreserva.service.ReservaService;
+import br.edu.ifsp.labreserva.service.ReservaServiceImpl;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Statement;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JdbcTransacoesTest {
 
@@ -54,7 +51,7 @@ class JdbcTransacoesTest {
                 }
             }
         }
-        reservaService = new ReservaService(cf);
+        reservaService = new ReservaServiceImpl(cf);
     }
 
     @Test
@@ -101,7 +98,6 @@ class JdbcTransacoesTest {
         LocalDate semana1 = proximoDiaUtilSemReserva(10);
         LocalDate semana2 = semana1.plusWeeks(1);
 
-        // Ocupa apenas a segunda semana antes da recorrencia
         Reserva conflito = novaReserva(3L, semana2, 10, 12, "Bloqueio na semana 2");
         reservaService.criarReserva(conflito, prof);
 
@@ -113,7 +109,6 @@ class JdbcTransacoesTest {
         assertTrue(ex.getMessage().contains(
                 semana2.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))));
 
-        // Garante que nenhuma das 3 semanas foi gravada pela recorrencia
         try (Connection conn = cf.abrirConexao()) {
             List<Reserva> semana1Reservas = new ReservaDAO(conn).buscarSobrepostas(3L, semana1, 10, 12);
             assertEquals(0, semana1Reservas.size());
@@ -129,7 +124,6 @@ class JdbcTransacoesTest {
         Reserva pendente = novaReserva(3L, data, 15, 17, "Estudo monitorado");
         reservaService.criarReserva(pendente, aluno);
 
-        // Simula conflito ja confirmado no banco no mesmo horario
         try (Connection conn = cf.abrirConexao()) {
             Reserva confirmada = novaReserva(3L, data, 15, 17, "Aula confirmada concorrente");
             confirmada.setUsuarioId(admin.getId());
@@ -150,7 +144,6 @@ class JdbcTransacoesTest {
         Reserva primeira = novaReserva(3L, data, 8, 10, "Primeira aula da manha");
         reservaService.criarReserva(primeira, prof);
 
-        // Termina as 10:00 e outra comeca as 10:00 -> nao ha conflito
         Reserva adjacente = novaReserva(3L, data, 10, 12, "Segunda aula da manha");
         reservaService.criarReserva(adjacente, prof);
         assertNotNull(adjacente.getId());
