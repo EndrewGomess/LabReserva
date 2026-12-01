@@ -1,8 +1,5 @@
 package br.edu.ifsp.labreserva.web.page;
 
-import java.io.IOException;
-import java.util.List;
-
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import jakarta.servlet.ServletContext;
@@ -10,10 +7,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.util.List;
 
-/**
- * Utilitario simples para os Page Controllers (PRG, flash messages e acesso a sessao).
- */
 public final class PageSupport {
 
     public static final String ATRIBUTO_USUARIO_SESSAO = "usuarioLogado";
@@ -29,9 +25,7 @@ public final class PageSupport {
         if (attr instanceof ConnectionFactory cf) {
             return cf;
         }
-        ConnectionFactory cf = ConnectionFactory.aPartirDaConfiguracao();
-        ctx.setAttribute(ATRIBUTO_CF, cf);
-        return cf;
+        throw new IllegalStateException("DataSource da aplicacao nao inicializado.");
     }
 
     public static UsuarioSessao getUsuarioLogado(HttpServletRequest req) {
@@ -52,12 +46,6 @@ public final class PageSupport {
     public static void redirectComSucesso(HttpServletRequest req, HttpServletResponse resp,
                                           String caminhoRelativo, String mensagem) throws IOException {
         req.getSession(true).setAttribute(FLASH_SUCESSO, mensagem);
-        resp.sendRedirect(req.getContextPath() + caminhoRelativo);
-    }
-
-    public static void redirectComErro(HttpServletRequest req, HttpServletResponse resp,
-                                       String caminhoRelativo, String mensagem) throws IOException {
-        req.getSession(true).setAttribute(FLASH_ERRO, mensagem);
         resp.sendRedirect(req.getContextPath() + caminhoRelativo);
     }
 

@@ -51,7 +51,7 @@ public final class ImportadorReservas {
             }
         }
         try {
-            var cli = new ImportadorReservas(ConnectionFactory.aPartirDaConfiguracao());
+            var cli = new ImportadorReservas(ConexaoDireta.aPartirDaConfiguracao());
             System.exit(cli.importar(Path.of(args[0]), args[1], senha, System.out));
         } catch (InvalidPathException e) {
             System.err.println("Caminho do arquivo invalido.");
