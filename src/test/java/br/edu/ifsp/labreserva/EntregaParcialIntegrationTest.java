@@ -1,5 +1,6 @@
 package br.edu.ifsp.labreserva;
 
+import br.edu.ifsp.labreserva.cli.ImportadorReservas;
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
@@ -149,6 +150,27 @@ class EntregaParcialIntegrationTest {
         assertEquals(404, assertThrows(RecursoNaoEncontradoException.class,
                 () -> labs.alterarAtivo(9999, false, admin)).getStatusHttp());
         assertEquals(4, new DashboardServiceImpl(cf).consultar(1, admin).totalLabs());
+    }
+
+    @Test
+    void importadorDeveContinuarAposFalhas(@org.junit.jupiter.api.io.TempDir Path pasta) throws Exception {
+        Path arquivo = pasta.resolve("reservas.csv");
+        var cli = new ImportadorReservas(cf);
+        var bytes = new java.io.ByteArrayOutputStream();
+        var saida = new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(2, cli.importar(arquivo, "admin@ifsp.edu.br", "senha123", saida));
+        Files.writeString(arquivo, "cabecalho incorreto");
+        assertEquals(2, cli.importar(arquivo, "admin@ifsp.edu.br", "senha123", saida));
+        LocalDate data = proximoDiaUtil(16);
+        String linha = "LAB03;" + data + ";8;9;4;\"Oficina; turma A\"";
+        Files.writeString(arquivo, "laboratorio;data;horaInicio;horaFim;participantes;finalidade\n"
+                + linha + "\nsem colunas\n" + linha + "\nLAB03;" + data + ";9;10;3;Outra oficina");
+        assertEquals(2, cli.importar(arquivo, "iago.aluno@ifsp.edu.br", "senha123", saida));
+        assertEquals(1, cli.importar(arquivo, "admin@ifsp.edu.br", "senha123", saida));
+        String resultado = bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue(resultado.contains("Linha 5: importada"));
+        assertTrue(resultado.contains("Importados: 2. Rejeitados: 2."));
+        assertTrue(!resultado.contains("senha123"));
     }
 
     @Test
