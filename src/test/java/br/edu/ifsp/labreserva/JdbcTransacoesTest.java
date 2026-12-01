@@ -2,6 +2,7 @@ package br.edu.ifsp.labreserva;
 
 import br.edu.ifsp.labreserva.cli.ConexaoDireta;
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
+import br.edu.ifsp.labreserva.dao.DAOException;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.dao.ReservaDAO;
 import br.edu.ifsp.labreserva.dao.UsuarioDAO;
@@ -183,6 +184,59 @@ class JdbcTransacoesTest {
         } finally {
             pool.shutdownNow();
         }
+    }
+
+    @Test
+    void poolDeUmaConexaoDeveReverterFalhaNaSegundaInsercao() throws Exception {
+        UsuarioSessao professor = buscarUsuario("ana.prof@ifsp.edu.br");
+        LocalDate data = proximoDiaUtilSemReserva(13);
+        String url;
+        try (Connection conn = cf.abrirConexao(); Statement st = conn.createStatement()) {
+            url = conn.getMetaData().getURL();
+            st.execute("ALTER TABLE reservas ADD CONSTRAINT falha_segunda CHECK "
+                    + "(finalidade <> 'Serie de teste' OR data <> DATE '" + data.plusWeeks(1) + "')");
+        }
+        var pool = org.h2.jdbcx.JdbcConnectionPool.create(url, "sa", "");
+        pool.setMaxConnections(1);
+        try {
+            ReservaService servico = new ReservaServiceImpl(pool::getConnection);
+            Reserva base = novaReserva(3L, data, 9, 10, "Serie de teste");
+            assertThrows(DAOException.class, () -> servico.criarReservaRecorrente(base, 2, professor));
+            assertEquals(0, pool.getActiveConnections());
+            assertTrue(servico.buscarAgendaSemana(3L, data).stream()
+                    .noneMatch(r -> "Serie de teste".equals(r.getFinalidade())));
+            servico.criarReserva(base, professor);
+            assertThrows(RegraNegocioException.class, () -> servico.criarReserva(base, professor));
+            assertEquals(0, pool.getActiveConnections());
+        } finally {
+            pool.dispose();
+        }
+    }
+
+    @Test
+    void adminPodeDecidirPendenciasECancelarAposPrazo() throws Exception {
+        UsuarioSessao admin = buscarUsuario("admin@ifsp.edu.br");
+        UsuarioSessao aluno = buscarUsuario("felipe.aluno@ifsp.edu.br");
+        LocalDate data = proximoDiaUtilSemReserva(16);
+        Reserva a = reservaService.criarReserva(novaReserva(3L, data, 7, 8, "Estudo supervisionado"), aluno);
+        Reserva b = reservaService.criarReserva(novaReserva(3L, data, 8, 9, "Outra atividade"), aluno);
+        reservaService.aprovarReserva(a.getId(), admin);
+        reservaService.recusarReserva(b.getId(), admin);
+        try (Connection conn = cf.abrirConexao()) {
+            var dao = new ReservaDAO(conn);
+            assertEquals(StatusReserva.CONFIRMADA, dao.buscarPorId(a.getId()).orElseThrow().getStatus());
+            assertEquals(StatusReserva.RECUSADA, dao.buscarPorId(b.getId()).orElseThrow().getStatus());
+            try (var ps = conn.prepareStatement("UPDATE reservas SET data = ? WHERE id = ?")) {
+                ps.setDate(1, java.sql.Date.valueOf(LocalDate.now().minusDays(1)));
+                ps.setLong(2, a.getId());
+                ps.executeUpdate();
+            }
+        }
+        assertEquals(422, assertThrows(RegraNegocioException.class,
+                () -> reservaService.cancelarReserva(a.getId(), aluno)).getStatusHttp());
+        reservaService.cancelarReserva(a.getId(), admin);
+        assertTrue(reservaService.listarDoUsuario(aluno).stream()
+                .anyMatch(r -> r.getId().equals(a.getId()) && r.getStatus() == StatusReserva.CANCELADA));
     }
 
     @Test

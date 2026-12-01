@@ -63,48 +63,39 @@ public class ReservaServiceImpl implements ReservaService {
         LocalDate hoje = LocalDate.now();
         validarData(reserva.getData(), hoje, true);
 
-        try (Connection conn = connectionFactory.abrirConexao()) {
-            conn.setAutoCommit(false);
-            try {
-                LaboratorioDAO labDao = new LaboratorioDAO(conn);
-                ReservaDAO reservaDao = new ReservaDAO(conn);
+        return emTransacao("Erro na transacao ao criar reserva", conn -> {
+            LaboratorioDAO labDao = new LaboratorioDAO(conn);
+            ReservaDAO reservaDao = new ReservaDAO(conn);
 
-                if (usuario.getPerfil() == Perfil.ALUNO && !new UsuarioDAO(conn).travar(usuario.getId())) {
-                    throw new RecursoNaoEncontradoException("Usuario nao encontrado.");
-                }
-                Laboratorio lab = labDao.travarParaAtualizacao(reserva.getLaboratorioId())
-                        .orElseThrow(() -> new RecursoNaoEncontradoException("Laboratorio nao encontrado."));
-                validarLaboratorioECapacidade(lab, reserva.getParticipantes());
-
-                if (usuario.getPerfil() == Perfil.ALUNO) {
-                    int futuras = reservaDao.contarFuturasAtivasDoUsuario(usuario.getId(), java.time.LocalDateTime.now());
-                    if (futuras >= 2) {
-                        throw new RegraNegocioException("Aluno pode ter no maximo 2 reservas futuras ativas.");
-                    }
-                }
-
-                List<Reserva> conflitos = reservaDao.buscarSobrepostas(
-                        lab.getId(), reserva.getData(), reserva.getHoraInicio(), reserva.getHoraFim());
-                if (!conflitos.isEmpty()) {
-                    throw new ConflitoHorarioException("Horario indisponivel em " + reserva.getData().format(FMT_DATA) + ".");
-                }
-
-                reserva.setUsuarioId(usuario.getId());
-                reserva.setGrupoRecorrencia(null);
-                reserva.setStatus(usuario.getPerfil() == Perfil.ALUNO
-                        ? StatusReserva.PENDENTE
-                        : StatusReserva.CONFIRMADA);
-
-                reservaDao.inserir(reserva);
-                conn.commit();
-                return reserva;
-            } catch (RuntimeException e) {
-                rollbackSilencioso(conn);
-                throw e;
+            if (usuario.getPerfil() == Perfil.ALUNO && !new UsuarioDAO(conn).travar(usuario.getId())) {
+                throw new RecursoNaoEncontradoException("Usuario nao encontrado.");
             }
-        } catch (SQLException e) {
-            throw new DAOException("Erro na transacao ao criar reserva", e);
-        }
+            Laboratorio lab = labDao.travarParaAtualizacao(reserva.getLaboratorioId())
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Laboratorio nao encontrado."));
+            validarLaboratorioECapacidade(lab, reserva.getParticipantes());
+
+            if (usuario.getPerfil() == Perfil.ALUNO) {
+                int futuras = reservaDao.contarFuturasAtivasDoUsuario(usuario.getId(), java.time.LocalDateTime.now());
+                if (futuras >= 2) {
+                    throw new RegraNegocioException("Aluno pode ter no maximo 2 reservas futuras ativas.");
+                }
+            }
+
+            List<Reserva> conflitos = reservaDao.buscarSobrepostas(
+                    lab.getId(), reserva.getData(), reserva.getHoraInicio(), reserva.getHoraFim());
+            if (!conflitos.isEmpty()) {
+                throw new ConflitoHorarioException("Horario indisponivel em " + reserva.getData().format(FMT_DATA) + ".");
+            }
+
+            reserva.setUsuarioId(usuario.getId());
+            reserva.setGrupoRecorrencia(null);
+            reserva.setStatus(usuario.getPerfil() == Perfil.ALUNO
+                    ? StatusReserva.PENDENTE
+                    : StatusReserva.CONFIRMADA);
+
+            reservaDao.inserir(reserva);
+            return reserva;
+        });
     }
 
     public List<Reserva> criarReservaRecorrente(Reserva base, int semanas, UsuarioSessao usuario) {
@@ -118,159 +109,126 @@ public class ReservaServiceImpl implements ReservaService {
         validarCamposComuns(base, usuario);
         LocalDate hoje = LocalDate.now();
 
-        try (Connection conn = connectionFactory.abrirConexao()) {
-            conn.setAutoCommit(false);
-            try {
-                LaboratorioDAO labDao = new LaboratorioDAO(conn);
-                ReservaDAO reservaDao = new ReservaDAO(conn);
+        return emTransacao("Erro na transacao de reserva recorrente", conn -> {
+            LaboratorioDAO labDao = new LaboratorioDAO(conn);
+            ReservaDAO reservaDao = new ReservaDAO(conn);
 
-                Laboratorio lab = labDao.travarParaAtualizacao(base.getLaboratorioId())
-                        .orElseThrow(() -> new RecursoNaoEncontradoException("Laboratorio nao encontrado."));
+            Laboratorio lab = labDao.travarParaAtualizacao(base.getLaboratorioId())
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Laboratorio nao encontrado."));
 
-                List<String> falhas = new ArrayList<>();
-                List<LocalDate> datas = new ArrayList<>();
-                boolean houveConflito = false;
+            List<String> falhas = new ArrayList<>();
+            List<LocalDate> datas = new ArrayList<>();
+            boolean houveConflito = false;
 
-                for (int i = 0; i < semanas; i++) {
-                    LocalDate dataSemana = base.getData().plusWeeks(i);
-                    datas.add(dataSemana);
-                    try {
-                        validarData(dataSemana, hoje, i == 0);
-                        validarLaboratorioECapacidade(lab, base.getParticipantes());
-                    } catch (RegraNegocioException e) {
-                        falhas.add(dataSemana.format(FMT_DATA) + ": " + e.getMessage());
-                        continue;
-                    }
-                    List<Reserva> conflitos = reservaDao.buscarSobrepostas(
-                            lab.getId(), dataSemana, base.getHoraInicio(), base.getHoraFim());
-                    if (!conflitos.isEmpty()) {
-                        houveConflito = true;
-                        falhas.add(dataSemana.format(FMT_DATA) + " (conflito de horario)");
-                    }
+            for (int i = 0; i < semanas; i++) {
+                LocalDate dataSemana = base.getData().plusWeeks(i);
+                datas.add(dataSemana);
+                try {
+                    validarData(dataSemana, hoje, i == 0);
+                    validarLaboratorioECapacidade(lab, base.getParticipantes());
+                } catch (RegraNegocioException e) {
+                    falhas.add(dataSemana.format(FMT_DATA) + ": " + e.getMessage());
+                    continue;
                 }
-
-                if (!falhas.isEmpty()) {
-                    String msg = "Recorrencia nao gravada. Datas que falharam: " + String.join(", ", falhas);
-                    throw houveConflito ? new ConflitoHorarioException(msg, falhas) : new RegraNegocioException(msg, falhas);
+                List<Reserva> conflitos = reservaDao.buscarSobrepostas(
+                        lab.getId(), dataSemana, base.getHoraInicio(), base.getHoraFim());
+                if (!conflitos.isEmpty()) {
+                    houveConflito = true;
+                    falhas.add(dataSemana.format(FMT_DATA) + " (conflito de horario)");
                 }
-
-                String grupo = "REC-" + UUID.randomUUID();
-                List<Reserva> criadas = new ArrayList<>();
-                for (LocalDate dataSemana : datas) {
-                    Reserva ocorrencia = new Reserva();
-                    ocorrencia.setLaboratorioId(lab.getId());
-                    ocorrencia.setUsuarioId(usuario.getId());
-                    ocorrencia.setData(dataSemana);
-                    ocorrencia.setHoraInicio(base.getHoraInicio());
-                    ocorrencia.setHoraFim(base.getHoraFim());
-                    ocorrencia.setParticipantes(base.getParticipantes());
-                    ocorrencia.setFinalidade(base.getFinalidade());
-                    ocorrencia.setStatus(StatusReserva.CONFIRMADA);
-                    ocorrencia.setGrupoRecorrencia(grupo);
-                    reservaDao.inserir(ocorrencia);
-                    criadas.add(ocorrencia);
-                }
-
-                conn.commit();
-                return criadas;
-            } catch (RuntimeException e) {
-                rollbackSilencioso(conn);
-                throw e;
             }
-        } catch (SQLException e) {
-            throw new DAOException("Erro na transacao de reserva recorrente", e);
-        }
+
+            if (!falhas.isEmpty()) {
+                String msg = "Recorrencia nao gravada. Datas que falharam: " + String.join(", ", falhas);
+                throw houveConflito ? new ConflitoHorarioException(msg, falhas) : new RegraNegocioException(msg, falhas);
+            }
+
+            String grupo = "REC-" + UUID.randomUUID();
+            List<Reserva> criadas = new ArrayList<>();
+            for (LocalDate dataSemana : datas) {
+                Reserva ocorrencia = new Reserva();
+                ocorrencia.setLaboratorioId(lab.getId());
+                ocorrencia.setUsuarioId(usuario.getId());
+                ocorrencia.setData(dataSemana);
+                ocorrencia.setHoraInicio(base.getHoraInicio());
+                ocorrencia.setHoraFim(base.getHoraFim());
+                ocorrencia.setParticipantes(base.getParticipantes());
+                ocorrencia.setFinalidade(base.getFinalidade());
+                ocorrencia.setStatus(StatusReserva.CONFIRMADA);
+                ocorrencia.setGrupoRecorrencia(grupo);
+                reservaDao.inserir(ocorrencia);
+                criadas.add(ocorrencia);
+            }
+
+            return criadas;
+        });
     }
 
     public void aprovarReserva(long reservaId, UsuarioSessao admin) {
         Permissoes.exigirAdmin(admin);
-        try (Connection conn = connectionFactory.abrirConexao()) {
-            conn.setAutoCommit(false);
-            try {
-                ReservaDAO reservaDao = new ReservaDAO(conn);
-                LaboratorioDAO labDao = new LaboratorioDAO(conn);
+        emTransacao("Erro na transacao ao aprovar reserva", conn -> {
+            ReservaDAO reservaDao = new ReservaDAO(conn);
+            LaboratorioDAO labDao = new LaboratorioDAO(conn);
 
-                Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
-                        .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
-                labDao.travarParaAtualizacao(reserva.getLaboratorioId());
+            Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
+            labDao.travarParaAtualizacao(reserva.getLaboratorioId());
 
-                if (reserva.getStatus() != StatusReserva.PENDENTE) {
-                    throw new RegraNegocioException("Somente reservas pendentes podem ser aprovadas.");
-                }
-
-                List<Reserva> conflitos = reservaDao.buscarConfirmadasSobrepostas(
-                        reserva.getLaboratorioId(),
-                        reserva.getData(),
-                        reserva.getHoraInicio(),
-                        reserva.getHoraFim(),
-                        reserva.getId());
-                if (!conflitos.isEmpty()) {
-                    throw new ConflitoHorarioException("Nao e possivel aprovar: horario passou a conflitar com reserva confirmada.");
-                }
-
-                reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CONFIRMADA);
-                conn.commit();
-            } catch (RuntimeException e) {
-                rollbackSilencioso(conn);
-                throw e;
+            if (reserva.getStatus() != StatusReserva.PENDENTE) {
+                throw new RegraNegocioException("Somente reservas pendentes podem ser aprovadas.");
             }
-        } catch (SQLException e) {
-            throw new DAOException("Erro na transacao ao aprovar reserva", e);
-        }
+
+            List<Reserva> conflitos = reservaDao.buscarConfirmadasSobrepostas(
+                    reserva.getLaboratorioId(),
+                    reserva.getData(),
+                    reserva.getHoraInicio(),
+                    reserva.getHoraFim(),
+                    reserva.getId());
+            if (!conflitos.isEmpty()) {
+                throw new ConflitoHorarioException("Nao e possivel aprovar: horario passou a conflitar com reserva confirmada.");
+            }
+
+            reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CONFIRMADA);
+            return null;
+        });
     }
 
     public void recusarReserva(long reservaId, UsuarioSessao admin) {
         Permissoes.exigirAdmin(admin);
-        try (Connection conn = connectionFactory.abrirConexao()) {
-            conn.setAutoCommit(false);
-            try {
-                ReservaDAO reservaDao = new ReservaDAO(conn);
-                Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
-                        .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
-                if (reserva.getStatus() != StatusReserva.PENDENTE) {
-                    throw new RegraNegocioException("Somente reservas pendentes podem ser recusadas.");
-                }
-                reservaDao.atualizarStatus(reserva.getId(), StatusReserva.RECUSADA);
-                conn.commit();
-            } catch (RuntimeException e) {
-                rollbackSilencioso(conn);
-                throw e;
+        emTransacao("Erro ao recusar reserva", conn -> {
+            ReservaDAO reservaDao = new ReservaDAO(conn);
+            Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
+            if (reserva.getStatus() != StatusReserva.PENDENTE) {
+                throw new RegraNegocioException("Somente reservas pendentes podem ser recusadas.");
             }
-        } catch (SQLException e) {
-            throw new DAOException("Erro ao recusar reserva", e);
-        }
+            reservaDao.atualizarStatus(reserva.getId(), StatusReserva.RECUSADA);
+            return null;
+        });
     }
 
     public void cancelarReserva(long reservaId, UsuarioSessao ator) {
         Permissoes.exigirUsuario(ator);
-        try (Connection conn = connectionFactory.abrirConexao()) {
-            conn.setAutoCommit(false);
-            try {
-                ReservaDAO reservaDao = new ReservaDAO(conn);
-                Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
-                        .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
+        emTransacao("Erro ao cancelar reserva", conn -> {
+            ReservaDAO reservaDao = new ReservaDAO(conn);
+            Reserva reserva = reservaDao.buscarPorIdParaAtualizacao(reservaId)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException("Reserva nao encontrada."));
 
-                boolean ehAdmin = ator.getPerfil().isAdmin();
-                boolean ehDono = ator.getId().equals(reserva.getUsuarioId());
-                if (!ehAdmin && !ehDono) {
-                    throw new AcessoNegadoException("Sem permissao para cancelar esta reserva.");
-                }
-                if (!reserva.getStatus().isAtiva()) {
-                    throw new RegraNegocioException("Esta reserva ja nao esta ativa.");
-                }
-                if (!reserva.isPodeCancelar(ator.getId(), ehAdmin)) {
-                        throw new RegraNegocioException("Cancelamento pelo dono so e permitido ate 1 hora antes do inicio.");
-                }
-
-                reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CANCELADA);
-                conn.commit();
-            } catch (RuntimeException e) {
-                rollbackSilencioso(conn);
-                throw e;
+            boolean ehAdmin = ator.getPerfil().isAdmin();
+            boolean ehDono = ator.getId().equals(reserva.getUsuarioId());
+            if (!ehAdmin && !ehDono) {
+                throw new AcessoNegadoException("Sem permissao para cancelar esta reserva.");
             }
-        } catch (SQLException e) {
-            throw new DAOException("Erro ao cancelar reserva", e);
-        }
+            if (!reserva.getStatus().isAtiva()) {
+                throw new RegraNegocioException("Esta reserva ja nao esta ativa.");
+            }
+            if (!reserva.isPodeCancelar(ator.getId(), ehAdmin)) {
+                throw new RegraNegocioException("Cancelamento pelo dono so e permitido ate 1 hora antes do inicio.");
+            }
+
+            reservaDao.atualizarStatus(reserva.getId(), StatusReserva.CANCELADA);
+            return null;
+        });
     }
 
     private void validarCamposComuns(Reserva reserva, UsuarioSessao usuario) {
@@ -313,10 +271,23 @@ public class ReservaServiceImpl implements ReservaService {
         return dia != DayOfWeek.SATURDAY && dia != DayOfWeek.SUNDAY;
     }
 
-    private void rollbackSilencioso(Connection conn) {
-        try {
-            conn.rollback();
-        } catch (SQLException ignored) {
+    private <T> T emTransacao(String mensagem, java.util.function.Function<Connection, T> operacao) {
+        try (Connection conn = connectionFactory.abrirConexao()) {
+            conn.setAutoCommit(false);
+            try {
+                T resultado = operacao.apply(conn);
+                conn.commit();
+                return resultado;
+            } catch (SQLException | RuntimeException e) {
+                try {
+                    conn.rollback();
+                } catch (SQLException falhaRollback) {
+                    e.addSuppressed(falhaRollback);
+                }
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DAOException(mensagem, e);
         }
     }
 }
