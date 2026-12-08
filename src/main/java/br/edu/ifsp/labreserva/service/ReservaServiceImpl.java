@@ -48,6 +48,24 @@ public class ReservaServiceImpl implements ReservaService {
         }
     }
 
+    public List<Reserva> consultar(UsuarioSessao ator, String status, String laboratorio) {
+        Permissoes.exigirUsuario(ator);
+        if (!ator.getPerfil().isAdmin()) return listarDoUsuario(ator);
+        StatusReserva filtro = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                filtro = StatusReserva.valueOf(status.trim().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new DadosInvalidosException("Status invalido.");
+            }
+        }
+        try (Connection conn = connectionFactory.abrirConexao()) {
+            return new ReservaDAO(conn).consultar(filtro, laboratorio);
+        } catch (SQLException e) {
+            throw new DAOException("Erro ao consultar reservas.", e);
+        }
+    }
+
     public List<Reserva> listarPendentes(UsuarioSessao ator) {
         Permissoes.exigirAdmin(ator);
         try (Connection conn = connectionFactory.abrirConexao()) {

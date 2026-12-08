@@ -215,6 +215,18 @@ class EntregaParcialIntegrationTest {
         }
     }
 
+    @Test
+    void filtrosDoAdminENenhumaReservaDeTerceirosParaAluno() {
+        var admin = authService.autenticar("admin@ifsp.edu.br", "senha123");
+        var aluno = authService.autenticar("iago.aluno@ifsp.edu.br", "senha123");
+        var filtradas = reservaService.consultar(admin, "PENDENTE", "LAB01");
+        assertTrue(!filtradas.isEmpty());
+        assertTrue(filtradas.stream().allMatch(r -> "LAB01".equals(r.getLaboratorioCodigo())
+                && "PENDENTE".equals(r.getStatus().name())));
+        assertTrue(reservaService.consultar(aluno, null, null).stream()
+                .allMatch(r -> aluno.getId().equals(r.getUsuarioId())));
+    }
+
     private LocalDate proximoDiaUtil(int dias) {
         LocalDate d = LocalDate.now().plusDays(dias);
         while (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY) {

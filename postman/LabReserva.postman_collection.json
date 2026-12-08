@@ -1,0 +1,1450 @@
+{
+  "info": {
+    "name": "LabReserva",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Identidade anônima",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Identidade anônima. Resposta esperada: HTTP 401.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 8);",
+                  "while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);",
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "pm.environment.set('diaUtil', d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()));",
+                  "pm.environment.set('labCodigo', 'P3' + Date.now().toString(36).toUpperCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Credenciais inválidas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Credenciais inválidas. Resposta esperada: HTTP 401.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"invalida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login do administrador",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Login do administrador. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"id\",\"nome\",\"perfil\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Identidade autenticada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Identidade autenticada. Resposta esperada: HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.perfil).to.eql(\"ADMIN\"); pm.expect(j).to.have.all.keys(\"id\",\"nome\",\"perfil\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Laboratórios",
+      "item": [
+        {
+          "name": "Cadastrar laboratório",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Cadastrar laboratório. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"labId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Editar laboratório",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/laboratorios/{{labId}}",
+            "description": "Editar laboratório. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 22,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.capacidade).to.eql(22);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar laboratórios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Listar laboratórios. Resposta esperada: HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.some(l => l.codigo === pm.environment.get(\"labCodigo\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Código duplicado",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Código duplicado. Resposta esperada: HTTP 400.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Laboratório inexistente",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/laboratorios/999999",
+            "description": "Laboratório inexistente. Resposta esperada: HTTP 404.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tipo booleano inválido",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/laboratorios/{{labId}}",
+            "description": "Tipo booleano inválido. Resposta esperada: HTTP 400.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 22,\n  \"recursos\": \"Projetor\",\n  \"ativo\": \"invalido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reservas",
+      "item": [
+        {
+          "name": "Entrar como aluno",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Entrar como aluno. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{aluno}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"id\",\"nome\",\"perfil\");",
+                  "});",
+                  "pm.environment.set(\"alunoId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Número de participantes inválido",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Número de participantes inválido. Resposta esperada: HTTP 400.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 8,\n  \"horaFim\": 9,\n  \"participantes\": \"4\",\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Série por aluno",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas/recorrentes",
+            "description": "Série por aluno. Resposta esperada: HTTP 403.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 14,\n  \"horaFim\": 16,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\",\n  \"semanas\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastro por aluno",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Cadastro por aluno. Resposta esperada: HTTP 403.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edição por aluno",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/laboratorios/{{labId}}",
+            "description": "Edição por aluno. Resposta esperada: HTTP 403.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 22,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reserva para aprovação",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Reserva para aprovação. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 8,\n  \"horaFim\": 9,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.status).to.eql(\"PENDENTE\");",
+                  "});",
+                  "pm.environment.set(\"reservaId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Faixa em conflito",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Faixa em conflito. Resposta esperada: HTTP 409.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 8,\n  \"horaFim\": 9,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Duração excedida",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Duração excedida. Resposta esperada: HTTP 422.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 9,\n  \"horaFim\": 13,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reserva para recusa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Reserva para recusa. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 9,\n  \"horaFim\": 10,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.environment.set(\"recusaId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cota futura atingida",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Cota futura atingida. Resposta esperada: HTTP 422.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 10,\n  \"horaFim\": 11,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Minhas reservas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Minhas reservas. Resposta esperada: HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.every(r => r.usuarioId === Number(pm.environment.get(\"alunoId\")))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprovação sem permissão",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}/aprovar",
+            "description": "Aprovação sem permissão. Resposta esperada: HTTP 403.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusa por aluno",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{recusaId}}/recusar",
+            "description": "Recusa por aluno. Resposta esperada: HTTP 403.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aluno sem dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard",
+            "description": "Aluno sem dashboard. Resposta esperada: HTTP 403.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retomar administração",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Retomar administração. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"id\",\"nome\",\"perfil\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelamento inexistente",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/reservas/999999",
+            "description": "Cancelamento inexistente. Resposta esperada: HTTP 404.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusa inexistente",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/999999/recusar",
+            "description": "Recusa inexistente. Resposta esperada: HTTP 404.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprovação inexistente",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/999999/aprovar",
+            "description": "Aprovação inexistente. Resposta esperada: HTTP 404.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprovar pendente",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}/aprovar",
+            "description": "Aprovar pendente. Resposta esperada: HTTP 204.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Corpo vazio\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusar pendente",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{recusaId}}/recusar",
+            "description": "Recusar pendente. Resposta esperada: HTTP 204.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Corpo vazio\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtrar reservas administrativas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reservas?status=CONFIRMADA&lab={{labCodigo}}",
+            "description": "Filtrar reservas administrativas. Resposta esperada: HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.map(r => r.id)).to.eql([Number(pm.environment.get(\"reservaId\"))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar reserva",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}",
+            "description": "Cancelar reserva. Resposta esperada: HTTP 204.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Corpo vazio\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelamento repetido",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}",
+            "description": "Cancelamento repetido. Resposta esperada: HTTP 422.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrar como professor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Entrar como professor. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{professor}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"id\",\"nome\",\"perfil\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Série fora do limite",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas/recorrentes",
+            "description": "Série fora do limite. Resposta esperada: HTTP 422.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 14,\n  \"horaFim\": 16,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\",\n  \"semanas\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Série sem semanas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas/recorrentes",
+            "description": "Série sem semanas. Resposta esperada: HTTP 400.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 14,\n  \"horaFim\": 16,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelamento por outro usuário",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}",
+            "description": "Cancelamento por outro usuário. Resposta esperada: HTTP 403.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar série semanal",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas/recorrentes",
+            "description": "Criar série semanal. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 14,\n  \"horaFim\": 16,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\",\n  \"semanas\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.length).to.eql(2); pm.expect(j[0].grupoRecorrencia).to.eql(j[1].grupoRecorrencia);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conflito na série",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas/recorrentes",
+            "description": "Conflito na série. Resposta esperada: HTTP 409.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 14,\n  \"horaFim\": 16,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\",\n  \"semanas\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Administrador no dashboard",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Administrador no dashboard. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"id\",\"nome\",\"perfil\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Indicadores agregados",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard",
+            "description": "Indicadores agregados. Resposta esperada: HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.usuariosOnline).to.eql(1); pm.expect(Object.keys(j.laboratoriosMaisUsados).length).to.be.at.most(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Encerrar sessão",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Encerrar sessão. Resposta esperada: HTTP 204.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Corpo vazio\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sessão encerrada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Sessão encerrada. Resposta esperada: HTTP 401.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Agenda pública",
+      "item": [
+        {
+          "name": "Semana pública e privacidade",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/publico/agenda?lab={{labCodigo}}&data={{diaUtil}}",
+            "description": "Semana pública e privacidade. Resposta esperada: HTTP 200.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"laboratorio\",\"inicioSemana\",\"fimSemana\",\"faixasOcupadas\");",
+                  "  pm.expect(j.faixasOcupadas.length).to.eql(1);",
+                  "  j.faixasOcupadas.forEach(f => pm.expect(f).to.have.all.keys(\"data\",\"horaInicio\",\"horaFim\",\"status\"));",
+                  "  pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Laboratório público inexistente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/publico/agenda?lab=AUSENTE",
+            "description": "Laboratório público inexistente. Resposta esperada: HTTP 404.",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Contrato JSON\", () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j).to.have.all.keys(\"erro\"); pm.expect(j.erro).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
