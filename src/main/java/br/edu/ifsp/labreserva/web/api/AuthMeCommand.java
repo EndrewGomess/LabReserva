@@ -1,7 +1,6 @@
 package br.edu.ifsp.labreserva.web.api;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import br.edu.ifsp.labreserva.dto.UsuarioDTO;
 
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.web.page.PageSupport;
@@ -17,10 +16,7 @@ public class AuthMeCommand implements Command {
             ApiSupport.escreverErro(resp, HttpServletResponse.SC_UNAUTHORIZED, "Autenticacao necessaria.");
             return;
         }
-        Map<String, Object> dados = new LinkedHashMap<>();
-        dados.put("id", usuario.getId());
-        dados.put("nome", usuario.getNome());
-        dados.put("perfil", usuario.getPerfil().name());
+        var dados = new UsuarioDTO(usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
         ApiSupport.escreverJson(resp, HttpServletResponse.SC_OK, dados);
     }
 }
