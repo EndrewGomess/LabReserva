@@ -1,4 +1,6 @@
-# LabReserva
+# Sobre o projeto
+
+**LabReserva** organiza as reservas de laboratórios do campus. Alunos consultam a agenda, solicitam reservas avulsas e cancelam as próprias dentro do prazo. Professores também reservam séries semanais. Administradores mantêm laboratórios, decidem pendências e acompanham o dashboard.
 
 Sistema web para reserva de laboratórios do campus desenvolvido em **Java (Servlets, JSP/JSTL e JDBC)** para **Apache Tomcat 11** e **MySQL 8**.
 
@@ -95,3 +97,68 @@ Para compatibilizar a antecedência de 30 dias e as séries de até oito semanas
 
 - A **sessão HTTP** guarda a identidade autenticada durante a visita (`id`, `nome`, `perfil`), expirando após 30 minutos de inatividade ou no logout.
 - O último laboratório consultado na `/agenda` é salvo em **cookie** (`ultimoLab`) porque é uma preferência de navegação que deve sobreviver entre sessões diferentes do usuário, mesmo após logout ou fechamento do navegador.
+
+## DTOs e indicadores
+
+A API recebe JSON pelos DTOs de entrada e usa `DtoMapper` para converter laboratórios, reservas, identidade e faixas públicas. Datas trafegam em ISO 8601 (AAAA-MM-DD) e horas são números inteiros. Senha é um campo de entrada do login. O mesmo `DashboardDTO` alimenta a resposta administrativa e os atributos da página JSP.
+
+A ocupação considera a semana corrente, de segunda a sexta, inclusive. Para cada laboratório, somam-se as horas das reservas pendentes e confirmadas e divide-se pelas 80 horas disponíveis (5 × 16). As consultas usam uma transação com leitura repetível para obter uma visão consistente. O percentual tem até duas casas decimais. Laboratórios sem reservas aparecem com zero, inclusive inativos. Os totais por status abrangem todo o histórico. O top três e a hora de início mais procurada consideram pendentes e confirmadas em todo o histórico. Empates usam código de laboratório crescente e a menor hora, respectivamente. Sem uso registrado, o ranking fica vazio e a hora é nula.
+
+O listener mantém a quantidade de sessões autenticadas por ID de usuário. A inclusão do atributo de login registra a sessão; a remoção por logout, invalidação ou expiração faz o desconto. Duas sessões do mesmo ID contam uma pessoa. O controle vale para uma instância do Tomcat.
+
+## API e Postman
+
+Use a URL de base `http://localhost:8080/labreserva/api`. Envie `Content-Type: application/json` nas requisições com corpo. Conserve o cookie JSESSIONID recebido no login. O servidor gera nova identidade de sessão após a autenticação. Uma resposta 204 tem corpo vazio. Erros usam o objeto JSON `{"erro":"mensagem"}`.
+
+| Método e caminho após `/api` | Acesso | Status verificados |
+|---|---|---|
+| POST /auth/login | Público | 200, 401 |
+| POST /auth/logout | Logado | 204 |
+| GET /auth/me | Logado | 200, 401 |
+| GET /laboratorios | Logado | 200 |
+| POST /laboratorios | ADMIN | 201, 400, 403 |
+| PUT /laboratorios/{id} | ADMIN | 200, 400, 403, 404 |
+| GET /reservas | Logado | 200. Usuário vê as próprias. ADMIN pode filtrar por `status` e código `lab`. |
+| POST /reservas | Logado | 201, 400, 409, 422 |
+| POST /reservas/recorrentes | PROFESSOR ou ADMIN | 201, 400, 403, 409, 422 |
+| DELETE /reservas/{id} | Dono ou ADMIN | 204, 403, 404, 422 |
+| PATCH /reservas/{id}/aprovar | ADMIN | 204, 403, 404, 409 |
+| PATCH /reservas/{id}/recusar | ADMIN | 204, 403, 404 |
+| GET /dashboard | ADMIN | 200, 403 |
+| GET /publico/agenda?lab=&data= | Público | 200, 404. Data malformada retorna 400. |
+
+O 409 da aprovação foi verificado em um ensaio complementar no Tomcat. Depois da execução da coleção, uma instância MySQL descartável recebeu uma pendência que coincidia com uma reserva confirmada. A API rejeitou a aprovação e a pendência conservou seu status.
+
+Importe a [coleção](postman/LabReserva.postman_collection.json) e o [ambiente](postman/LabReserva.postman_environment.json). Selecione o ambiente LabReserva, ajuste `baseUrl` e abra **Run collection**. Execute todas as pastas na ordem fornecida, com uma iteração, banco de demonstração recém-inicializado e cookie jar inicialmente vazio. A primeira requisição gera um código de laboratório e uma data útil. A coleção captura os IDs, efetua as trocas de usuário e encerra a sessão antes de consultar a agenda pública.
+
+Execução equivalente com Newman 6:
+
+```shell
+newman run postman/LabReserva.postman_collection.json -e postman/LabReserva.postman_environment.json
+```
+
+Na validação com Java 17, Tomcat 11.0.14 e MySQL 8.0.46, o Newman executou **45 requisições e 88 asserções, sem falhas**. A suíte JUnit executou 21 testes com zero erros, falhas ou ignorados. A imagem abaixo mostra a saída real do executor Newman.
+
+![Resumo da execução do Newman](docs/telas/newman.png)
+
+## Telas
+
+| Página | Captura da aplicação em execução |
+|---|---|
+| Login | [Abrir captura](docs/telas/login.png) |
+| Agenda | [Abrir captura](docs/telas/agenda.png) |
+| Nova reserva | [Abrir captura](docs/telas/reservas-nova.png) |
+| Minhas reservas | [Abrir captura](docs/telas/minhas-reservas.png) |
+| Reservas pendentes | [Abrir captura](docs/telas/admin-pendentes.png) |
+| Administração dos laboratórios | [Abrir captura](docs/telas/admin-laboratorios.png) |
+| Dashboard administrativo | [Abrir captura](docs/telas/admin-dashboard.png) |
+
+## Autores
+
+| Integrante | Responsabilidade | Identificação acadêmica |
+|---|---|---|
+| Endrew Gomes (nome usado no histórico Git) | J, W, F, S e entrega parcial | Confirmar nome completo e prontuário |
+| Iago Soares de Oliveira | L, N e documentação da Pessoa 2 | Informar prontuário |
+| Pessoa 3 | Revisão, complementação, integração de D, A e documentação final | Informar nome completo e prontuário |
+
+Os usuários do banco de demonstração são fictícios. Os dados acadêmicos devem ser preenchidos pelos integrantes antes da entrega.
