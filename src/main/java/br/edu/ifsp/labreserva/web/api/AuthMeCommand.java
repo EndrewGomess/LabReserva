@@ -1,6 +1,6 @@
 package br.edu.ifsp.labreserva.web.api;
 
-import br.edu.ifsp.labreserva.dto.UsuarioDTO;
+import br.edu.ifsp.labreserva.dto.DtoMapper;
 
 import br.edu.ifsp.labreserva.model.UsuarioSessao;
 import br.edu.ifsp.labreserva.web.page.PageSupport;
@@ -16,7 +16,7 @@ public class AuthMeCommand implements Command {
             ApiSupport.escreverErro(resp, HttpServletResponse.SC_UNAUTHORIZED, "Autenticacao necessaria.");
             return;
         }
-        var dados = new UsuarioDTO(usuario.getId(), usuario.getNome(), usuario.getPerfil().name());
+        var dados = DtoMapper.usuario(usuario);
         ApiSupport.escreverJson(resp, HttpServletResponse.SC_OK, dados);
     }
 }

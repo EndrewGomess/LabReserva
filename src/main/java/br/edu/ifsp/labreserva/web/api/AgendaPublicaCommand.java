@@ -12,7 +12,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
-import br.edu.ifsp.labreserva.dto.AgendaPublicaDTO;
+import br.edu.ifsp.labreserva.dto.DtoMapper;
 import java.util.List;
 
 public class AgendaPublicaCommand implements Command {
@@ -42,9 +42,7 @@ public class AgendaPublicaCommand implements Command {
         LocalDate segunda = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<Reserva> reservas = new ReservaServiceImpl(cf).buscarAgendaSemana(lab.getId(), segunda);
 
-        var faixas = reservas.stream().map(r -> new AgendaPublicaDTO.Faixa(
-                r.getData().toString(), r.getHoraInicio(), r.getHoraFim(), r.getStatus().name())).toList();
-        var agenda = new AgendaPublicaDTO(lab.getCodigo(), segunda.toString(), segunda.plusDays(4).toString(), faixas);
+        var agenda = DtoMapper.agenda(lab.getCodigo(), segunda, reservas);
         ApiSupport.escreverJson(resp, 200, agenda);
     }
 }

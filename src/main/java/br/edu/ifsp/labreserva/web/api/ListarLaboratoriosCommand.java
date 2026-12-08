@@ -7,7 +7,7 @@ import br.edu.ifsp.labreserva.web.page.PageSupport;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
-import br.edu.ifsp.labreserva.dto.LaboratorioDTO;
+import br.edu.ifsp.labreserva.dto.DtoMapper;
 
 public class ListarLaboratoriosCommand implements Command {
 
@@ -15,7 +15,6 @@ public class ListarLaboratoriosCommand implements Command {
     public void executar(HttpServletRequest req, HttpServletResponse resp) throws Exception {
         ConnectionFactory cf = PageSupport.getConnectionFactory(req.getServletContext());
         List<Laboratorio> labs = new LaboratorioServiceImpl(cf).listarTodos(PageSupport.getUsuarioLogado(req));
-        ApiSupport.escreverJson(resp, HttpServletResponse.SC_OK, labs.stream().map(l -> new LaboratorioDTO(
-                l.getId(), l.getCodigo(), l.getNome(), l.getCapacidade(), l.getRecursos(), l.isAtivo())).toList());
+        ApiSupport.escreverJson(resp, HttpServletResponse.SC_OK, labs.stream().map(DtoMapper::laboratorio).toList());
     }
 }
