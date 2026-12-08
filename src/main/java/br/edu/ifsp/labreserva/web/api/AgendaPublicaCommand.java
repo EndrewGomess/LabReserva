@@ -12,10 +12,8 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import br.edu.ifsp.labreserva.dto.AgendaPublicaDTO;
 import java.util.List;
-import java.util.Map;
 
 public class AgendaPublicaCommand implements Command {
 
@@ -44,21 +42,9 @@ public class AgendaPublicaCommand implements Command {
         LocalDate segunda = ref.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         List<Reserva> reservas = new ReservaServiceImpl(cf).buscarAgendaSemana(lab.getId(), segunda);
 
-        List<Map<String, Object>> faixas = new ArrayList<>();
-        for (Reserva r : reservas) {
-            Map<String, Object> item = new LinkedHashMap<>();
-            item.put("data", r.getData().toString());
-            item.put("horaInicio", r.getHoraInicio());
-            item.put("horaFim", r.getHoraFim());
-            item.put("status", r.getStatus().name());
-            faixas.add(item);
-        }
-
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("laboratorio", lab.getCodigo());
-        payload.put("inicioSemana", segunda.toString());
-        payload.put("fimSemana", segunda.plusDays(4).toString());
-        payload.put("faixasOcupadas", faixas);
-        ApiSupport.escreverJson(resp, HttpServletResponse.SC_OK, payload);
+        var faixas = reservas.stream().map(r -> new AgendaPublicaDTO.Faixa(
+                r.getData().toString(), r.getHoraInicio(), r.getHoraFim(), r.getStatus().name())).toList();
+        var agenda = new AgendaPublicaDTO(lab.getCodigo(), segunda.toString(), segunda.plusDays(4).toString(), faixas);
+        ApiSupport.escreverJson(resp, 200, agenda);
     }
 }
