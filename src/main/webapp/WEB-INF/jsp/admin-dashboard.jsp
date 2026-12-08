@@ -39,6 +39,15 @@
         </c:forEach>
         </tbody>
     </table>
+    <h2>Ocupação desta semana</h2>
+    <ul><c:forEach items="${ocupacao}" var="item">
+        <li><c:out value="${item.key}"/> — <c:out value="${item.value}"/>%</li>
+    </c:forEach></ul>
+    <h2>Laboratórios mais utilizados</h2>
+    <ol><c:forEach items="${top}" var="item">
+        <li><c:out value="${item.key}"/> — <c:out value="${item.value}"/> reservas</li>
+    </c:forEach></ol>
+    <p>Horário de início mais procurado: <c:out value="${empty pico ? 'Sem reservas' : pico}"/></p>
 </div>
 
 <%@ include file="_rodape.jspf" %>

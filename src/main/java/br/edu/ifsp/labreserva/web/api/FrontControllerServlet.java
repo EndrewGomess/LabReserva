@@ -12,10 +12,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Front Controller da API /api/* (W05, W06).
- * Adicionar um novo endpoint requer apenas uma nova chamada a registrar(...).
- */
+
 public class FrontControllerServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
@@ -23,6 +20,7 @@ public class FrontControllerServlet extends HttpServlet {
 
     @Override
     public void init() throws ServletException {
+        registrar("GET", "/dashboard", new DashboardCommand());
         registrar("GET", "/auth/me", new AuthMeCommand());
         registrar("GET", "/laboratorios", new ListarLaboratoriosCommand());
         registrar("GET", "/publico/agenda", new AgendaPublicaCommand());

@@ -186,6 +186,35 @@ class EntregaParcialIntegrationTest {
         assertEquals(4, labs.listarTodos(admin).size());
     }
 
+    @Test
+    void dashboardDeveAgregarBancoVazioEOcupacaoDaSemana() throws Exception {
+        var admin = authService.autenticar("admin@ifsp.edu.br", "senha123");
+        var aluno = authService.autenticar("iago.aluno@ifsp.edu.br", "senha123");
+        var dashboard = new DashboardServiceImpl(cf);
+        assertThrows(AcessoNegadoException.class, () -> dashboard.consultar(1, aluno));
+        try (var conn = cf.abrirConexao(); var st = conn.createStatement()) {
+            st.executeUpdate("DELETE FROM reservas");
+            var vazio = dashboard.consultar(0, admin);
+            assertEquals(null, vazio.horaMaiorProcura());
+            assertTrue(vazio.laboratoriosMaisUsados().isEmpty());
+            assertEquals(0, vazio.reservasPorStatus().get("PENDENTE"));
+            LocalDate segunda = LocalDate.now().with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+            try (var ps = conn.prepareStatement("INSERT INTO reservas(laboratorio_id,usuario_id,data,hora_inicio,hora_fim,participantes,finalidade,status) VALUES(1,1,?,7,9,1,'Teste',?)")) {
+                ps.setDate(1, java.sql.Date.valueOf(segunda));
+                for (String status : java.util.List.of("CONFIRMADA","CANCELADA")) {
+                    ps.setString(2, status);
+                    ps.executeUpdate();
+                }
+            }
+            var dto = dashboard.consultar(2, admin);
+            assertEquals(2.5, dto.ocupacaoSemanal().get("LAB01"));
+            assertEquals(1, dto.laboratoriosMaisUsados().get("LAB01"));
+            assertEquals(1, dto.reservasPorStatus().get("CANCELADA"));
+            assertEquals(7, dto.horaMaiorProcura());
+            assertEquals(2, dto.usuariosOnline());
+        }
+    }
+
     private LocalDate proximoDiaUtil(int dias) {
         LocalDate d = LocalDate.now().plusDays(dias);
         while (d.getDayOfWeek() == DayOfWeek.SATURDAY || d.getDayOfWeek() == DayOfWeek.SUNDAY) {

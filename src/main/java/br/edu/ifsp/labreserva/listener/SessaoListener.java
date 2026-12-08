@@ -1,32 +1,37 @@
 package br.edu.ifsp.labreserva.listener;
 
-import java.util.concurrent.atomic.AtomicInteger;
+import br.edu.ifsp.labreserva.model.UsuarioSessao;
+import br.edu.ifsp.labreserva.web.page.PageSupport;
+import jakarta.servlet.http.HttpSessionAttributeListener;
+import jakarta.servlet.http.HttpSessionBindingEvent;
+import java.util.HashMap;
+import java.util.Map;
 
-import jakarta.servlet.http.HttpSessionEvent;
-import jakarta.servlet.http.HttpSessionListener;
+public class SessaoListener implements HttpSessionAttributeListener {
+    private static final Map<Long, Integer> sessoesPorUsuario = new HashMap<>();
 
-/**
- * F06: mantem a contagem de usuarios/sessoes on-line exibida no dashboard.
- */
-public class SessaoListener implements HttpSessionListener {
-
-    private static final AtomicInteger SESSOES_ATIVAS = new AtomicInteger(0);
-
-    @Override
-    public void sessionCreated(HttpSessionEvent se) {
-        int total = SESSOES_ATIVAS.incrementAndGet();
-        se.getSession().getServletContext().setAttribute("sessoesAtivas", total);
-        System.out.println("[LabReserva] Sessao criada. Ativas: " + total);
+    public void attributeAdded(HttpSessionBindingEvent evento) {
+        if (PageSupport.ATRIBUTO_USUARIO_SESSAO.equals(evento.getName())) atualizar(null, evento.getValue());
     }
 
-    @Override
-    public void sessionDestroyed(HttpSessionEvent se) {
-        int total = SESSOES_ATIVAS.updateAndGet(v -> Math.max(0, v - 1));
-        se.getSession().getServletContext().setAttribute("sessoesAtivas", total);
-        System.out.println("[LabReserva] Sessao encerrada. Ativas: " + total);
+    public void attributeRemoved(HttpSessionBindingEvent evento) {
+        if (PageSupport.ATRIBUTO_USUARIO_SESSAO.equals(evento.getName())) atualizar(evento.getValue(), null);
     }
 
-    public static int getSessoesAtivas() {
-        return SESSOES_ATIVAS.get();
+    public void attributeReplaced(HttpSessionBindingEvent evento) {
+        if (PageSupport.ATRIBUTO_USUARIO_SESSAO.equals(evento.getName())) {
+            atualizar(evento.getValue(), evento.getSession().getAttribute(evento.getName()));
+        }
+    }
+
+    private static synchronized void atualizar(Object antigo, Object novo) {
+        if (antigo instanceof UsuarioSessao u) {
+            sessoesPorUsuario.computeIfPresent(u.getId(), (id, n) -> n == 1 ? null : n - 1);
+        }
+        if (novo instanceof UsuarioSessao u) sessoesPorUsuario.merge(u.getId(), 1, Integer::sum);
+    }
+
+    public static synchronized int usuariosOnline() {
+        return sessoesPorUsuario.size();
     }
 }
