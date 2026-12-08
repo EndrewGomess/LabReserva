@@ -16,12 +16,15 @@ public class AdminDashboardPageServlet extends HttpServlet {
     protected void doGet(HttpServletRequest req, HttpServletResponse resp)
             throws ServletException, IOException {
         ConnectionFactory cf = PageSupport.getConnectionFactory(getServletContext());
-        Integer online = (Integer) getServletContext().getAttribute("sessoesAtivas");
-        var resumo = new DashboardServiceImpl(cf).consultar(online == null ? 0 : online, PageSupport.getUsuarioLogado(req));
+        int online = br.edu.ifsp.labreserva.listener.SessaoListener.usuariosOnline();
+        var resumo = new DashboardServiceImpl(cf).consultar(online, PageSupport.getUsuarioLogado(req));
         req.setAttribute("totalLabs", resumo.totalLabs());
         req.setAttribute("labsAtivos", resumo.labsAtivos());
         req.setAttribute("usuariosOnline", resumo.usuariosOnline());
         req.setAttribute("reservasPorStatus", resumo.reservasPorStatus());
+        req.setAttribute("ocupacao", resumo.ocupacaoSemanal());
+        req.setAttribute("top", resumo.laboratoriosMaisUsados());
+        req.setAttribute("pico", resumo.horaMaiorProcura());
         PageSupport.forward(req, resp, "admin-dashboard.jsp");
     }
 }

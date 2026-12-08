@@ -1,7 +1,7 @@
 package br.edu.ifsp.labreserva.web.api;
 
 import java.io.IOException;
-import java.util.Map;
+import br.edu.ifsp.labreserva.dto.ErroDTO;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -23,6 +23,6 @@ public final class ApiSupport {
     }
 
     public static void escreverErro(HttpServletResponse resp, int status, String mensagem) throws IOException {
-        escreverJson(resp, status, Map.of("erro", mensagem != null ? mensagem : "Erro na requisicao."));
+        escreverJson(resp, status, new ErroDTO(mensagem != null ? mensagem : "Erro na requisicao."));
     }
 }
