@@ -1,0 +1,536 @@
+{
+  "info": {
+    "name": "LabReserva",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Identidade anônima",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Identidade anônima. Resposta esperada: HTTP 401.",
+            "header": []
+          }
+        },
+        {
+          "name": "Credenciais inválidas",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Credenciais inválidas. Resposta esperada: HTTP 401.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"invalida\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login do administrador",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Login do administrador. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Identidade autenticada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Identidade autenticada. Resposta esperada: HTTP 200.",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Laboratórios",
+      "item": [
+        {
+          "name": "Cadastrar laboratório",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Cadastrar laboratório. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Editar laboratório",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/laboratorios/{{labId}}",
+            "description": "Editar laboratório. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 22,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar laboratórios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Listar laboratórios. Resposta esperada: HTTP 200.",
+            "header": []
+          }
+        },
+        {
+          "name": "Código duplicado",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/laboratorios",
+            "description": "Código duplicado. Resposta esperada: HTTP 400.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Laboratório inexistente",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/laboratorios/999999",
+            "description": "Laboratório inexistente. Resposta esperada: HTTP 404.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{labCodigo}}\",\n  \"nome\": \"Sala de testes\",\n  \"capacidade\": 20,\n  \"recursos\": \"Projetor\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reservas",
+      "item": [
+        {
+          "name": "Entrar como aluno",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Entrar como aluno. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{aluno}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reserva para aprovação",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Reserva para aprovação. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 8,\n  \"horaFim\": 9,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Faixa em conflito",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Faixa em conflito. Resposta esperada: HTTP 409.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 8,\n  \"horaFim\": 9,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Duração excedida",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Duração excedida. Resposta esperada: HTTP 422.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 9,\n  \"horaFim\": 13,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reserva para recusa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Reserva para recusa. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 9,\n  \"horaFim\": 10,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cota futura atingida",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Cota futura atingida. Resposta esperada: HTTP 422.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 10,\n  \"horaFim\": 11,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Minhas reservas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reservas",
+            "description": "Minhas reservas. Resposta esperada: HTTP 200.",
+            "header": []
+          }
+        },
+        {
+          "name": "Aprovação sem permissão",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}/aprovar",
+            "description": "Aprovação sem permissão. Resposta esperada: HTTP 403.",
+            "header": []
+          }
+        },
+        {
+          "name": "Aluno sem dashboard",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard",
+            "description": "Aluno sem dashboard. Resposta esperada: HTTP 403.",
+            "header": []
+          }
+        },
+        {
+          "name": "Retomar administração",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Retomar administração. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Aprovar pendente",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}/aprovar",
+            "description": "Aprovar pendente. Resposta esperada: HTTP 204.",
+            "header": []
+          }
+        },
+        {
+          "name": "Recusar pendente",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/reservas/{{recusaId}}/recusar",
+            "description": "Recusar pendente. Resposta esperada: HTTP 204.",
+            "header": []
+          }
+        },
+        {
+          "name": "Filtrar reservas administrativas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reservas?status=CONFIRMADA&lab={{labCodigo}}",
+            "description": "Filtrar reservas administrativas. Resposta esperada: HTTP 200.",
+            "header": []
+          }
+        },
+        {
+          "name": "Cancelar reserva",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/reservas/{{reservaId}}",
+            "description": "Cancelar reserva. Resposta esperada: HTTP 204.",
+            "header": []
+          }
+        },
+        {
+          "name": "Entrar como professor",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Entrar como professor. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{professor}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar série semanal",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/reservas/recorrentes",
+            "description": "Criar série semanal. Resposta esperada: HTTP 201.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": {{labId}},\n  \"data\": \"{{diaUtil}}\",\n  \"horaInicio\": 14,\n  \"horaFim\": 16,\n  \"participantes\": 4,\n  \"finalidade\": \"Oficina fictícia\",\n  \"semanas\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dashboard",
+      "item": [
+        {
+          "name": "Administrador no dashboard",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Administrador no dashboard. Resposta esperada: HTTP 200.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin}}\",\n  \"senha\": \"{{senhaTeste}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Indicadores agregados",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard",
+            "description": "Indicadores agregados. Resposta esperada: HTTP 200.",
+            "header": []
+          }
+        },
+        {
+          "name": "Encerrar sessão",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Encerrar sessão. Resposta esperada: HTTP 204.",
+            "header": []
+          }
+        },
+        {
+          "name": "Sessão encerrada",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Sessão encerrada. Resposta esperada: HTTP 401.",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Agenda pública",
+      "item": [
+        {
+          "name": "Semana pública e privacidade",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/publico/agenda?lab={{labCodigo}}&data={{diaUtil}}",
+            "description": "Semana pública e privacidade. Resposta esperada: HTTP 200.",
+            "header": []
+          }
+        },
+        {
+          "name": "Laboratório público inexistente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/publico/agenda?lab=AUSENTE",
+            "description": "Laboratório público inexistente. Resposta esperada: HTTP 404.",
+            "header": []
+          }
+        }
+      ]
+    }
+  ]
+}
