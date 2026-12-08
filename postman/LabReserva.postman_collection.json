@@ -14,7 +14,23 @@
             "url": "{{baseUrl}}/auth/me",
             "description": "Identidade anônima. Resposta esperada: HTTP 401.",
             "header": []
-          }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date();",
+                  "d.setDate(d.getDate() + 8);",
+                  "while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);",
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "pm.environment.set('diaUtil', d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()));",
+                  "pm.environment.set('labCodigo', 'P3' + Date.now().toString(36).toUpperCase());"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Credenciais inválidas",
