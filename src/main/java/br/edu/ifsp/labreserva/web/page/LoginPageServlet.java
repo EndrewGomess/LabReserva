@@ -59,13 +59,7 @@ public class LoginPageServlet extends HttpServlet {
         try {
             UsuarioSessao usuarioSessao = new AuthServiceImpl(cf).autenticar(email, senha);
 
-            HttpSession anterior = req.getSession(false);
-            if (anterior != null) {
-                anterior.invalidate();
-            }
-            HttpSession novaSessao = req.getSession(true);
-            req.changeSessionId();
-            novaSessao.setAttribute(PageSupport.ATRIBUTO_USUARIO_SESSAO, usuarioSessao);
+            PageSupport.iniciarSessao(req, usuarioSessao);
 
             atualizarCookieLembrarEmail(req, resp, email, lembrarEmail);
 

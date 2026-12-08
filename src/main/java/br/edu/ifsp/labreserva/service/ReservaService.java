@@ -11,6 +11,8 @@ public interface ReservaService {
 
     List<Reserva> listarDoUsuario(UsuarioSessao ator);
 
+    List<Reserva> consultar(UsuarioSessao ator, String status, String laboratorio);
+
     List<Reserva> listarPendentes(UsuarioSessao ator);
 
     Reserva criarReserva(Reserva reserva, UsuarioSessao usuario);

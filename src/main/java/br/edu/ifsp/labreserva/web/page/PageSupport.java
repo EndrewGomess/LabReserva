@@ -28,6 +28,16 @@ public final class PageSupport {
         throw new IllegalStateException("DataSource da aplicacao nao inicializado.");
     }
 
+    public static void iniciarSessao(HttpServletRequest req, UsuarioSessao usuario) {
+        HttpSession anterior = req.getSession(false);
+        if (anterior != null) {
+            anterior.invalidate();
+        }
+        HttpSession novaSessao = req.getSession(true);
+        req.changeSessionId();
+        novaSessao.setAttribute(PageSupport.ATRIBUTO_USUARIO_SESSAO, usuario);
+    }
+
     public static UsuarioSessao getUsuarioLogado(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         if (session == null) {

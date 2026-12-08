@@ -183,6 +183,24 @@ public class ReservaDAO {
         }
     }
 
+    public List<Reserva> consultar(StatusReserva status, String laboratorio) {
+        boolean filtrarLab = laboratorio != null && !laboratorio.isBlank();
+        String sql = SELECT_BASE + " WHERE 1 = 1"
+                + (status == null ? "" : " AND r.status = ?")
+                + (filtrarLab ? " AND UPPER(l.codigo) = UPPER(?)" : "")
+                + " ORDER BY r.data DESC, r.hora_inicio DESC, r.id";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int indice = 1;
+            if (status != null) ps.setString(indice++, status.name());
+            if (filtrarLab) ps.setString(indice, laboratorio.trim());
+            try (ResultSet rs = ps.executeQuery()) {
+                return mapearLista(rs);
+            }
+        } catch (SQLException e) {
+            throw new DAOException("Erro ao consultar reservas.", e);
+        }
+    }
+
     public boolean atualizarStatus(long id, StatusReserva novoStatus) {
         String sql = "UPDATE reservas SET status = ? WHERE id = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {

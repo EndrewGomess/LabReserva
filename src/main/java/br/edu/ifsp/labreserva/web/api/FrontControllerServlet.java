@@ -20,6 +20,16 @@ public class FrontControllerServlet extends HttpServlet {
 
     @Override
     public void init() throws ServletException {
+        registrar("POST", "/auth/login", OperacoesApi::login);
+        registrar("POST", "/auth/logout", OperacoesApi::logout);
+        registrar("POST", "/laboratorios", OperacoesApi::salvarLaboratorio);
+        registrar("PUT", "/laboratorios/{id}", OperacoesApi::salvarLaboratorio);
+        registrar("GET", "/reservas", OperacoesApi::listar);
+        registrar("POST", "/reservas", OperacoesApi::criar);
+        registrar("POST", "/reservas/recorrentes", OperacoesApi::recorrentes);
+        registrar("DELETE", "/reservas/{id}", OperacoesApi::cancelar);
+        registrar("PATCH", "/reservas/{id}/aprovar", OperacoesApi::aprovar);
+        registrar("PATCH", "/reservas/{id}/recusar", OperacoesApi::recusar);
         registrar("GET", "/dashboard", new DashboardCommand());
         registrar("GET", "/auth/me", new AuthMeCommand());
         registrar("GET", "/laboratorios", new ListarLaboratoriosCommand());
